@@ -19,15 +19,38 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- `PROJECT_ROADMAP.md` — the project's source of truth for MVP tasks, phases,
-  architectural decisions, and Phase Two features.
-- `CHANGELOG.md` — this file.
+- **Authentication.** Registration, login, logout, forgotten-password and
+  reset-password flows built on Laravel's session guard, with dedicated
+  controllers in `app/Http/Controllers/Auth` and Form Requests in
+  `app/Http/Requests/Auth`.
+- **Auth screens.** `AuthLayout` plus `Auth/Login`, `Auth/Register`,
+  `Auth/ForgotPassword` and `Auth/ResetPassword`.
+- **Dashboard shell.** A minimal authenticated landing page with a log-out
+  action and an empty state, ready for the comparison history in a later phase.
+- **Design tokens.** DiffDeck's palette (primary, canvas, surface, ink, muted,
+  line, and the added/removed/modified change colours) defined as Tailwind v4
+  theme tokens in `resources/css/app.css`.
+- **UI primitives.** `BaseInput` and `BaseButton`.
+- **Tests.** `tests/Feature/Auth/{RegistrationTest,AuthenticationTest,PasswordResetTest}`
+  covering screen access, registration, login, lock-out after five failed
+  attempts, logout, and the full password reset flow.
+- **Tracking documents.** `PROJECT_ROADMAP.md` and this changelog.
 
-### Notes
-- Project inspected: Laravel 13.49.0 · PHP 8.5.13 · Inertia v3 · Vue 3.5 ·
-  TypeScript (strict) · Tailwind CSS v4 · Pest 5 · Laravel Wayfinder.
-- Pending decisions before backend work begins: database engine (SQLite → MySQL)
-  and authentication approach (hand-built vs. starter kit).
+### Changed
+- The database connection is now **MySQL** (`changelith`); `.env.example` was
+  updated to match so a fresh checkout connects without guesswork.
+- The application name is now **DiffDeck**.
+- The root route `/` redirects: guests to the login screen, signed-in users to
+  the dashboard. The starter kit's `Welcome` page is no longer routed to.
+- `Auth.user` is now typed as `User | null`, because guests have no user.
+
+### Security
+- Login is rate limited to five failed attempts per email + IP combination.
+- Guests are redirected to the login screen; already-authenticated users are
+  redirected away from the login, register and password-reset screens.
+- Passwords are stored through the model's `hashed` cast — never in plain text.
+- Forgotten-password requests return the same error for unknown addresses as for
+  throttled ones, so the screen cannot be used to discover registered emails.
 
 ---
 

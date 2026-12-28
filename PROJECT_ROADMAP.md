@@ -36,12 +36,12 @@
 | Tailwind CSS | ^4.1 (CSS-first, `@tailwindcss/vite`) |
 | Build tool | `vite-plus` (`vp`) wrapping Vite 8 |
 | Testing | Pest ^5.5 + `pest-plugin-laravel`, phpunit (sqlite `:memory:`) |
-| Static analysis / style | Larastan (phpstan) · Pint |
+| Static analysis / style | Larastan (phpstan) · Pint · `vue-tsc` |
 | Route helpers | Laravel Wayfinder (`resources/js/routes`, `resources/js/actions`) |
-| Database (current) | SQLite (`DB_CONNECTION=sqlite`) |
+| Database | **MySQL** (`changelith` @ `127.0.0.1:3306`) — see `.env` |
 | App URL | `http://changelith.test` (Laravel Herd) |
-| Git | **Not initialized yet** (`.git` absent) |
-| Auth scaffolding | **None** (only a `Welcome` page + one route) |
+| Git | **Initialized** — baseline `3d9cceb` |
+| Auth scaffolding | **Session auth built in-house**: register / login / logout / password reset |
 
 ---
 
@@ -52,8 +52,8 @@
 | Phase | Name | Status |
 | --- | --- | --- |
 | P0 | Project inspection & documentation | Completed |
-| P1 | Project inspection & architecture (confirmed plan) | In Progress |
-| P2 | Backend foundation (DB, models, auth, storage, requests, policies) | Not Started |
+| P1 | Project inspection & architecture (confirmed plan) | Completed |
+| P2 | Backend foundation (database, models, auth, storage, requests, policies) | In Progress |
 | P3 | CSV parsing & comparison engine (+ tests) | Not Started |
 | P4 | Frontend foundation (layout, components, types, dashboard) | Not Started |
 | P5 | Comparison workflow (upload → preview → configure → run → results → details) | Not Started |
@@ -67,14 +67,15 @@
 
 | ID | Task | Status | Depends on |
 | --- | --- | --- | --- |
-| A1 | Auth decision (install vs. hand-build) confirmed | Not Started | — |
-| A2 | Registration (validation, hashing, auto-login) | Not Started | A1 |
-| A3 | Login / logout (rate limiting, session regeneration) | Not Started | A1 |
-| A4 | Forgot password / reset flow | Not Started | A1 |
-| A5 | Auth layout (separate, clean) | Not Started | A1 |
+| A1 | Auth approach decided (hand-built session auth over a starter kit) | Completed | — |
+| A2 | Registration (validation, hashing, auto-login) | Completed | A1 |
+| A3 | Login / logout (rate limiting, session regeneration) | Completed | A1 |
+| A4 | Forgot password / reset flow (broker, tokens, email) | Completed | A1 |
+| A5 | Auth layout (separate, clean) | Completed | A1 |
 | A6 | Dashboard overview: total comparisons, total records analyzed, recent comparisons | Not Started | D1, P4 |
 | A7 | Dashboard empty state for new users + quick "New comparison" action | Not Started | A6 |
 | A8 | Per-user data isolation (own comparisons & files only) + policy + tests | Not Started | D1, D2 |
+| A9 | Auth feature tests (screen access, login, lockout, logout, reset flow) | Completed | A2–A4 |
 
 #### B. Comparison Workflow (Wizard)
 
@@ -108,6 +109,7 @@
 
 | ID | Task | Status | Depends on |
 | --- | --- | --- | --- |
+| D0 | MySQL database configured and baseline migrations applied | Completed | — |
 | D1 | `comparisons` migration + model (`user_id`, file names/paths, `identifier_column`, `comparison_options` JSON, `status`, totals) | Not Started | P2 |
 | D2 | `comparison_results` migration + model (`comparison_id`, `record_key`, `change_type`, `old_values`/`new_values`/`changed_fields` JSON) | Not Started | P2 |
 | D3 | Indexes + foreign keys + cascade delete behaviour | Not Started | D1, D2 |
@@ -117,12 +119,12 @@
 
 | ID | Task | Status | Depends on |
 | --- | --- | --- | --- |
-| E1 | DiffDeck Tailwind v4 theme tokens (palette, surfaces, semantic change colors) | Not Started | — |
+| E1 | DiffDeck Tailwind v4 theme tokens (palette, surfaces, semantic change colors) | Completed | — |
 | E2 | `AppLayout` (sidebar + header + responsive mobile nav) | Not Started | E1 |
-| E3 | `AuthLayout` | Not Started | E1 |
-| E4 | UI primitives: `BaseButton`, `BaseInput`, `BaseModal`, `BaseBadge`, `BaseTable`, `EmptyState`, `LoadingState` | Not Started | E1 |
+| E3 | `AuthLayout` | Completed | E1 |
+| E4 | UI primitives: `BaseButton`, `BaseInput`, `BaseModal`, `BaseBadge`, `BaseTable`, `EmptyState`, `LoadingState` | In Progress | E1 |
 | E5 | Comparison components: `FileDropzone`, `FilePreview`, `ComparisonSummary`, `ComparisonTable`, `ChangeTypeBadge`, `RecordDifference`, `ComparisonFilters` | Not Started | E4 |
-| E6 | Pages: Dashboard, Comparisons (Index/Create/Configure/Processing/Show), Settings, Auth (Login/Register/ForgotPassword) | Not Started | E2, A2–A4 |
+| E6 | Pages: Dashboard, Comparisons (Index/Create/Configure/Processing/Show), Settings, Auth | In Progress | E2, A2–A4 |
 | E7 | TypeScript types: `comparison.ts`, `user.ts` (+ `index.ts` barrel) | Not Started | — |
 | E8 | Responsive behaviour (cards instead of shrunken tables on mobile) | Not Started | E6 |
 
@@ -149,16 +151,17 @@
 | ADR-05 | Uploaded files stored on the private `local` disk (`storage/app/private`), access only via authorised controllers | Files are user data, never publicly served | Accepted |
 | ADR-06 | Tailwind v4 CSS-first theming (`@theme` in `resources/css/app.css`) instead of a JS config | This is how Tailwind v4 works; no `tailwind.config.js` needed | Accepted |
 | ADR-07 | Use Laravel Wayfinder generated helpers for typed routes (already installed) | Type-safe navigation; already wired into the build | Accepted |
-| ADR-08 | Database: currently SQLite; **pending** decision to move to MySQL per spec | Spec asks for MySQL; Herd provides it. Tests stay on sqlite `:memory:` | Pending confirmation |
-| ADR-09 | Auth: **pending** decision — hand-build minimal auth vs. install a starter kit | The blank starter kit ships no auth; Laravel 13 compatibility must be checked first | Pending confirmation |
+| ADR-08 | Database is **MySQL**; the test suite stays on sqlite `:memory:` | Matches the brief and Herd's MySQL; in-memory sqlite keeps tests fast and isolated | Accepted (2026-12-29) |
+| ADR-09 | Authentication is **hand-built** (Laravel session guard + Form Requests), not a starter kit | The blank Vue starter kit ships no auth; no Laravel 13-compatible kit was assumed; the code stays explicit and teachable | Accepted (2026-12-29) |
+| ADR-10 | Inertia page components must be built before a page can be rendered — the Inertia Vite plugin registers each page as a manifest entry | `app.blade.php` preloads `resources/js/pages/{component}.vue`; HTTP tests fail with "Unable to locate file in Vite manifest" until `npm run build` has run | Accepted (2026-12-29) |
+| ADR-11 | Login is rate limited to five failed attempts per email + IP | Slows brute-force attempts without locking accounts permanently | Accepted (2026-12-29) |
 
 ### 2.4 Completed Phases & Commit References
 
 | Phase | Commit | Notes |
 | --- | --- | --- |
-| P0 – Inspection & docs | _pending first commit_ | This file + `CHANGELOG.md` created after inspecting the project |
-
-> Git is not initialized yet. The P0 milestone will be committed once the repository is created and the infrastructure decision (ADR-08/09) is confirmed.
+| P0 – Repository & tracking docs | `3d9cceb` | Baseline Laravel 13 skeleton + `PROJECT_ROADMAP.md` / `CHANGELOG.md` |
+| P2 – Authentication (part of backend foundation) | `f7013cf` | Register / login / logout / password reset, dashboard shell, 23 tests green |
 
 ---
 
@@ -181,12 +184,25 @@ The MVP must ship before anything here starts. Items below are derived from the 
 
 ## 4. DEVELOPMENT PROGRESS LOG
 
-Newest entries on top. Each entry: date · milestone · what changed · decisions · commit · next task.
+Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-29 — P1–P2: Infrastructure confirmed, Git initialized, authentication shipped
+
+- **Did:**
+  - Switched the connection to MySQL (`changelith`) and applied the baseline migrations.
+  - Initialized Git and committed the baseline.
+  - Built session authentication: registration, login, logout, forgotten-password and reset-password (controllers, Form Requests, `routes/auth.php`).
+  - Built the auth screens (`AuthLayout`, `Auth/*`) and a minimal authenticated `Dashboard` shell, plus the DiffDeck Tailwind v4 design tokens and the first two UI primitives (`BaseInput`, `BaseButton`).
+  - Root `/` now sends guests to login and signed-in users to the dashboard.
+- **Decisions:** ADR-08 (MySQL + sqlite tests), ADR-09 (hand-built auth), ADR-10 (page components must be built), ADR-11 (login rate limiting) — all accepted.
+- **Verification:** `php artisan test` → 23 passed, 104 assertions · `npm run types:check` clean · `vendor/bin/pint` clean · `npm run build` succeeds.
+- **Commit:** `f7013cf`
+- **Next task:** D1/D2 — `comparisons` and `comparison_results` migrations + models.
 
 ### 2026-12-29 — P0: Project inspection & tracking documents
 
 - **Did:** Inspected the existing Laravel 13.49 / Inertia v3 / Vue 3 / TS / Tailwind v4 project; recorded versions, structure, and gaps; created `PROJECT_ROADMAP.md` and `CHANGELOG.md`.
-- **Findings:** No auth scaffolding; DB is SQLite (spec wants MySQL); SSR enabled (`config/inertia.php`); Wayfinder routes present; no git repo yet.
-- **Decisions:** ADR-01 … ADR-09 recorded above (ADR-08, ADR-09 pending user confirmation).
-- **Commit:** _pending repo init_
-- **Next task:** Confirm ADR-08 (MySQL) and ADR-09 (auth approach), then start P2 backend foundation.
+- **Findings:** No auth scaffolding; DB was SQLite (spec wants MySQL); SSR enabled (`config/inertia.php`); Wayfinder routes present; no git repo.
+- **Decisions:** ADR-01 … ADR-07 recorded.
+- **Commit:** `3d9cceb`
+- **Next task:** Confirm the infrastructure decisions, then start P2.
