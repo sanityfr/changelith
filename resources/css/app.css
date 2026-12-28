@@ -3,7 +3,44 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
-@theme inline {
+/*
+|--------------------------------------------------------------------------
+| DiffDeck design tokens
+|--------------------------------------------------------------------------
+|
+| Tailwind v4 is configured in CSS. Each token below becomes both a CSS
+| variable (--color-*) and a set of utilities (bg-primary, text-muted, ...).
+|
+| Brief palette            ->  token
+|   Primary      #2563EB   ->  primary
+|   Background   #F7F8FA   ->  canvas
+|   Surface      #FFFFFF   ->  surface
+|   Main text    #111827   ->  ink
+|   Muted text   #6B7280   ->  muted
+|   Border       #E5E7EB   ->  line
+|   Added        #16A34A   ->  added
+|   Removed      #DC2626   ->  removed
+|   Modified     #D97706   ->  modified
+|
+*/
+
+@theme {
+    --color-primary: #2563eb;
+    --color-primary-strong: #1d4ed8;
+    --color-primary-soft: #eff4ff;
+
+    --color-canvas: #f7f8fa;
+    --color-surface: #ffffff;
+
+    --color-ink: #111827;
+    --color-muted: #6b7280;
+
+    --color-line: #e5e7eb;
+
+    --color-added: #16a34a;
+    --color-removed: #dc2626;
+    --color-modified: #d97706;
+
     --font-sans:
         Instrument Sans, ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
