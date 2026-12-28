@@ -1,0 +1,192 @@
+# PROJECT_ROADMAP.md
+
+**Project:** DiffDeck — "Compare files. Understand every change."
+**Purpose of this file:** The single source of truth for what is built, what is next, and why decisions were made. If this file and the code disagree, the code is not yet "done" — the roadmap is updated only after a feature works and its tests pass.
+
+---
+
+## 0. HOW THIS FILE IS MAINTAINED
+
+1. Every task moves through: `Not Started → In Progress → Completed` (or `Blocked`).
+2. A task is marked **Completed** only when it is functional *and* its relevant tests pass.
+   Creating a page, button, or migration alone is **not** completion.
+3. Whenever a meaningful milestone is reached, in the same session:
+   - Update the task status in the backlog tables below.
+   - Add/refresh an entry in **§4 Development Progress Log**.
+   - Add a row to **§2.3 Architectural Decisions** if a new decision was made.
+   - Record the **Git commit hash** for that milestone.
+4. `CHANGELOG.md` records *what changed for the reader*; this file records *what is done and what is next*. They are updated together.
+5. No feature from **§3 Phase Two** starts until the MVP in **§2** is complete.
+
+**Status legend:** `Not Started` · `In Progress` · `Completed` · `Blocked`
+
+---
+
+## 1. PROJECT SNAPSHOT (as inspected on 2026-12-29)
+
+| Item | Value |
+| --- | --- |
+| Product | DiffDeck (CSV comparison platform) |
+| Working dir | `c:\Users\HP\Herd\changelith` |
+| Laravel | 13.49.0 |
+| PHP | 8.5.13 |
+| Inertia (server / client / vite) | `inertiajs/inertia-laravel ^3.0` · `@inertiajs/vue3 ^3.0` · `@inertiajs/vite ^3.0` |
+| Vue | ^3.5 |
+| TypeScript | ^5.2 (strict) |
+| Tailwind CSS | ^4.1 (CSS-first, `@tailwindcss/vite`) |
+| Build tool | `vite-plus` (`vp`) wrapping Vite 8 |
+| Testing | Pest ^5.5 + `pest-plugin-laravel`, phpunit (sqlite `:memory:`) |
+| Static analysis / style | Larastan (phpstan) · Pint |
+| Route helpers | Laravel Wayfinder (`resources/js/routes`, `resources/js/actions`) |
+| Database (current) | SQLite (`DB_CONNECTION=sqlite`) |
+| App URL | `http://changelith.test` (Laravel Herd) |
+| Git | **Not initialized yet** (`.git` absent) |
+| Auth scaffolding | **None** (only a `Welcome` page + one route) |
+
+---
+
+## 2. MVP DEVELOPMENT
+
+### 2.1 Phase Tracker
+
+| Phase | Name | Status |
+| --- | --- | --- |
+| P0 | Project inspection & documentation | Completed |
+| P1 | Project inspection & architecture (confirmed plan) | In Progress |
+| P2 | Backend foundation (DB, models, auth, storage, requests, policies) | Not Started |
+| P3 | CSV parsing & comparison engine (+ tests) | Not Started |
+| P4 | Frontend foundation (layout, components, types, dashboard) | Not Started |
+| P5 | Comparison workflow (upload → preview → configure → run → results → details) | Not Started |
+| P6 | Export & history (export, history, reopen, delete, secure files) | Not Started |
+| P7 | Quality & polish (responsive, states, tests, security, docs) | Not Started |
+| P8 | GitHub publication (README, screenshots, samples, demo plan) | Not Started |
+
+### 2.2 MVP Backlog
+
+#### A. Authentication & Dashboard
+
+| ID | Task | Status | Depends on |
+| --- | --- | --- | --- |
+| A1 | Auth decision (install vs. hand-build) confirmed | Not Started | — |
+| A2 | Registration (validation, hashing, auto-login) | Not Started | A1 |
+| A3 | Login / logout (rate limiting, session regeneration) | Not Started | A1 |
+| A4 | Forgot password / reset flow | Not Started | A1 |
+| A5 | Auth layout (separate, clean) | Not Started | A1 |
+| A6 | Dashboard overview: total comparisons, total records analyzed, recent comparisons | Not Started | D1, P4 |
+| A7 | Dashboard empty state for new users + quick "New comparison" action | Not Started | A6 |
+| A8 | Per-user data isolation (own comparisons & files only) + policy + tests | Not Started | D1, D2 |
+
+#### B. Comparison Workflow (Wizard)
+
+| ID | Task | Status | Depends on |
+| --- | --- | --- | --- |
+| B1 | Step 1 – Upload (drag & drop + picker, filename/size, replace, backend CSV validation, size & row limits) | Not Started | P2 |
+| B2 | Step 1 – Validation messages (non-CSV, too large, unreadable) | Not Started | B1 |
+| B3 | Step 2 – File preview (headers, sample rows, row/col counts, name/size) | Not Started | C1 |
+| B4 | Step 2 – Structure warnings (missing / extra columns) | Not Started | B3 |
+| B5 | Step 3 – Configure (identifier column, compared columns, excluded columns, empty-value handling, review) | Not Started | B3 |
+| B6 | Step 3 – Identifier validation (duplicates + empty identifiers, with row numbers) | Not Started | C1 |
+| B7 | Step 4 – Run comparison (synchronous, honest loading state) | Not Started | C3 |
+| B8 | Step 5 – Summary cards (added / removed / modified / unchanged) | Not Started | B7 |
+| B9 | Step 5 – Results table (filter by category, search, paginated) | Not Started | B7 |
+| B10 | Step 6 – Record difference details (old vs. new, visual indicators, added/removed/unchanged views) | Not Started | B9 |
+| B11 | Step 7 – Export CSV report (id, category, changed fields, old/new values, correct escaping) | Not Started | C5 |
+
+#### C. Comparison Engine (core)
+
+| ID | Task | Status | Depends on |
+| --- | --- | --- | --- |
+| C1 | `CsvParserService` (headers, rows, encoding handling, malformed-row detection) | Not Started | P2 |
+| C2 | `CsvNormalizerService` (configurable: trim, empty vs null, numbers, dates) | Not Started | C1 |
+| C3 | `ComparisonService` (identifier-keyed matching, O(n+m)) | Not Started | C1, C2 |
+| C4 | `DifferenceClassifier` (added / removed / modified / unchanged + changed fields) | Not Started | C3 |
+| C5 | `ComparisonExportService` (RFC-4180-safe CSV) | Not Started | C4 |
+| C6 | Edge cases: duplicate ids, empty ids, missing columns, column reorder, empty vs null, numeric formats, whitespace, date formats, ignored columns, malformed CSV, encodings | Not Started | C4 |
+| C7 | Normalization options are configurable and each option's effect is documented | Not Started | C2 |
+
+#### D. Database
+
+| ID | Task | Status | Depends on |
+| --- | --- | --- | --- |
+| D1 | `comparisons` migration + model (`user_id`, file names/paths, `identifier_column`, `comparison_options` JSON, `status`, totals) | Not Started | P2 |
+| D2 | `comparison_results` migration + model (`comparison_id`, `record_key`, `change_type`, `old_values`/`new_values`/`changed_fields` JSON) | Not Started | P2 |
+| D3 | Indexes + foreign keys + cascade delete behaviour | Not Started | D1, D2 |
+| D4 | Chunked inserts for large result sets (avoid memory blowups) | Not Started | D2 |
+
+#### E. Frontend
+
+| ID | Task | Status | Depends on |
+| --- | --- | --- | --- |
+| E1 | DiffDeck Tailwind v4 theme tokens (palette, surfaces, semantic change colors) | Not Started | — |
+| E2 | `AppLayout` (sidebar + header + responsive mobile nav) | Not Started | E1 |
+| E3 | `AuthLayout` | Not Started | E1 |
+| E4 | UI primitives: `BaseButton`, `BaseInput`, `BaseModal`, `BaseBadge`, `BaseTable`, `EmptyState`, `LoadingState` | Not Started | E1 |
+| E5 | Comparison components: `FileDropzone`, `FilePreview`, `ComparisonSummary`, `ComparisonTable`, `ChangeTypeBadge`, `RecordDifference`, `ComparisonFilters` | Not Started | E4 |
+| E6 | Pages: Dashboard, Comparisons (Index/Create/Configure/Processing/Show), Settings, Auth (Login/Register/ForgotPassword) | Not Started | E2, A2–A4 |
+| E7 | TypeScript types: `comparison.ts`, `user.ts` (+ `index.ts` barrel) | Not Started | — |
+| E8 | Responsive behaviour (cards instead of shrunken tables on mobile) | Not Started | E6 |
+
+#### F. Quality
+
+| ID | Task | Status | Depends on |
+| --- | --- | --- | --- |
+| F1 | Feature tests: CSV parsing (valid/empty/invalid/missing headers/malformed rows) | Not Started | C1, C6 |
+| F2 | Feature/Unit tests: comparison engine (added/removed/modified/unchanged/duplicates/missing ids/ignored columns/reordered columns/normalization) | Not Started | C4 |
+| F3 | Authorization tests (own vs. other user's comparisons; private files not public) | Not Started | A8 |
+| F4 | Export tests (classifications, old/new values, escaping) | Not Started | C5 |
+| F5 | Security checks (upload validation, private storage, ownership) | Not Started | P7 |
+| F6 | Loading / error / empty states across the app | Not Started | E6 |
+| F7 | README + sample CSV files + installation & test instructions | Not Started | P8 |
+
+### 2.3 Architectural Decisions Log
+
+| ID | Decision | Rationale | Status |
+| --- | --- | --- | --- |
+| ADR-01 | Comparison logic lives in `app/Services/DiffDeck/` service classes, never in controllers | Keeps the core testable and independent of HTTP | Accepted |
+| ADR-02 | Use native `fgetcsv`/`SplFileObject` for CSV parsing for the MVP (no `league/csv` yet) | Zero new dependencies; adequate for MVP limits. Revisit if encoding/edge cases prove painful | Accepted (revisit in P3) |
+| ADR-03 | Match records by the chosen identifier with two keyed maps (O(n+m)), not nested loops | Correct + linear-time; matches the product spec | Accepted |
+| ADR-04 | Synchronous comparison first; introduce Queues/Jobs only when real file sizes require it | Avoid premature complexity; keep the demo honest | Accepted |
+| ADR-05 | Uploaded files stored on the private `local` disk (`storage/app/private`), access only via authorised controllers | Files are user data, never publicly served | Accepted |
+| ADR-06 | Tailwind v4 CSS-first theming (`@theme` in `resources/css/app.css`) instead of a JS config | This is how Tailwind v4 works; no `tailwind.config.js` needed | Accepted |
+| ADR-07 | Use Laravel Wayfinder generated helpers for typed routes (already installed) | Type-safe navigation; already wired into the build | Accepted |
+| ADR-08 | Database: currently SQLite; **pending** decision to move to MySQL per spec | Spec asks for MySQL; Herd provides it. Tests stay on sqlite `:memory:` | Pending confirmation |
+| ADR-09 | Auth: **pending** decision — hand-build minimal auth vs. install a starter kit | The blank starter kit ships no auth; Laravel 13 compatibility must be checked first | Pending confirmation |
+
+### 2.4 Completed Phases & Commit References
+
+| Phase | Commit | Notes |
+| --- | --- | --- |
+| P0 – Inspection & docs | _pending first commit_ | This file + `CHANGELOG.md` created after inspecting the project |
+
+> Git is not initialized yet. The P0 milestone will be committed once the repository is created and the infrastructure decision (ADR-08/09) is confirmed.
+
+---
+
+## 3. PHASE TWO: ADVANCED FEATURES
+
+The MVP must ship before anything here starts. Items below are derived from the project brief (they were explicitly described as "later" or "when required"); priorities are provisional until confirmed.
+
+| ID | Feature | Purpose | Prerequisites | Priority | Status |
+| --- | --- | --- | --- | --- | --- |
+| G1 | Queued comparison jobs (Laravel Jobs + queue worker) | Handle large files without HTTP timeouts | MVP (P5), queue config | High | Not Started |
+| G2 | Processing statuses & failure handling (`pending/processing/completed/failed`, retries) | Users can see and recover from long/failed runs | G1, D1 | High | Not Started |
+| G3 | Real progress tracking (job progress, no fake percentages) | Honest feedback for long comparisons | G1, G2 | Medium | Not Started |
+| G4 | Advanced normalization (date formats, numeric representations, encoding detection) | Compare real-world dirty data correctly | MVP engine (P3) | Medium | Not Started |
+| G5 | Temporary file cleanup (scheduled) | Reclaim storage for old uploads/exports | P6, scheduler | Medium | Not Started |
+| G6 | Comparison report sharing / additional export targets | Let users hand off results beyond CSV | P6, ADR review | Low | Not Started |
+
+> G1–G5 map directly to §8 (Performance & file handling) and §4 (edge cases) of the brief. G6 is a placeholder only if the "advanced features" section of the master prompt lists it — otherwise treat it as out of scope.
+
+---
+
+## 4. DEVELOPMENT PROGRESS LOG
+
+Newest entries on top. Each entry: date · milestone · what changed · decisions · commit · next task.
+
+### 2026-12-29 — P0: Project inspection & tracking documents
+
+- **Did:** Inspected the existing Laravel 13.49 / Inertia v3 / Vue 3 / TS / Tailwind v4 project; recorded versions, structure, and gaps; created `PROJECT_ROADMAP.md` and `CHANGELOG.md`.
+- **Findings:** No auth scaffolding; DB is SQLite (spec wants MySQL); SSR enabled (`config/inertia.php`); Wayfinder routes present; no git repo yet.
+- **Decisions:** ADR-01 … ADR-09 recorded above (ADR-08, ADR-09 pending user confirmation).
+- **Commit:** _pending repo init_
+- **Next task:** Confirm ADR-08 (MySQL) and ADR-09 (auth approach), then start P2 backend foundation.
