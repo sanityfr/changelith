@@ -54,7 +54,7 @@
 | P0 | Project inspection & documentation | Completed |
 | P1 | Project inspection & architecture (confirmed plan) | Completed |
 | P2 | Backend foundation (database, models, auth, storage, requests, policies) | In Progress |
-| P3 | CSV parsing & comparison engine (+ tests) | In Progress |
+| P3 | CSV parsing & comparison engine (+ tests) | Completed |
 | P4 | Frontend foundation (layout, components, types, dashboard) | Not Started |
 | P5 | Comparison workflow (upload → preview → configure → run → results → details) | Not Started |
 | P6 | Export & history (export, history, reopen, delete, secure files) | Not Started |
@@ -103,7 +103,7 @@
 | C4 | `DifferenceClassifier` (added / removed / modified / unchanged + changed fields) | Completed | C3 |
 | C5 | `ComparisonExportService` (RFC-4180-safe CSV) | Completed | C4 |
 | C6 | Edge cases: duplicate ids, empty ids, missing columns, column reorder, empty vs null, numeric formats, whitespace, date formats, ignored columns, malformed CSV, encodings | Completed | C4 |
-| C7 | Normalization options are configurable and each option's effect is documented | Not Started | C2 |
+| C7 | Normalization options are configurable and each option's effect is documented | Completed | C2 |
 
 #### D. Database
 
@@ -169,6 +169,7 @@
 | C3–C4 – Comparison engine | `9abdbcb` | `ComparisonService`, `DifferenceClassifier`, result value objects, `ComparisonException`, 17 new tests |
 | C5 – CSV export | `c1f5eda` | `ComparisonExportService` (RFC 4180), 7 new tests |
 | C6 – Comparison edge cases | `b34c168` | `ComparisonEdgeCasesTest`, 10 new tests; no production change needed |
+| C7 – Normalization options documented | `12042f1` | Per-option effects and rule order documented on `NormalizationOptions`; no behaviour change |
 
 ---
 
@@ -192,6 +193,17 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-29 — C7: Normalization options documented
+
+- **Did:**
+  - Documented each of the four options on `NormalizationOptions` with its default and **exact** effect: `trimWhitespace` (default on) removes leading/trailing whitespace and turns a whitespace-only cell into `""`; `emptyAsNull` (default on) treats that `""` as a missing value; `normalizeNumbers` (default off) rewrites recognised numbers to a canonical form; `normalizeDates` (default off) rewrites date-like values to ISO `Y-m-d`, day-first before month-first.
+  - Recorded the **order** the rules are applied in and that the first rule to recognise a value wins, so an ambiguous value can always be explained.
+  - Kept the documentation on the class next to the code (and on each promoted property) rather than in a separate file, so it cannot drift from the implementation; the roadmap and changelog point to it.
+- **Decisions:** C7 is a documentation task, so the only file touched is the value object's docblock — **no behaviour change** and no new tests. The option keys (`trim_whitespace`, `empty_as_null`, …) are the persisted contract in `comparison_options`, which is why they are documented alongside `fromArray()` / `toArray()`.
+- **Verification:** `php artisan test --filter=Unit` → **54 passed, 120 assertions** · `vendor/bin/pint --test` clean (66 files) · `vendor/bin/phpstan analyse --memory-limit=1G` → no errors.
+- **Commit:** `12042f1`
+- **Next task:** the comparison engine (P3, C1–C7) is complete — move to the frontend foundation (P4: `AppLayout`, UI primitives, TypeScript types) and then the comparison workflow (P5).
 
 ### 2026-12-29 — C6: Comparison engine edge cases
 

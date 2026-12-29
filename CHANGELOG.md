@@ -89,6 +89,10 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 - **Tracking documents.** `PROJECT_ROADMAP.md` and this changelog.
 
 ### Changed
+- **Normalization options are now documented.** `NormalizationOptions` spells out
+  each option's default and exact effect, and the order in which the rules are
+  applied, so any comparison can be explained from its stored
+  `comparison_options`.
 - The `User` model now has a `comparisons` relationship.
 - The database connection is now **MySQL** (`changelith`); `.env.example` was
   updated to match so a fresh checkout connects without guesswork.
