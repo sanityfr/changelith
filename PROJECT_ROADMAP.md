@@ -55,7 +55,7 @@
 | P1 | Project inspection & architecture (confirmed plan) | Completed |
 | P2 | Backend foundation (database, models, auth, storage, requests, policies) | In Progress |
 | P3 | CSV parsing & comparison engine (+ tests) | Completed |
-| P4 | Frontend foundation (layout, components, types, dashboard) | Not Started |
+| P4 | Frontend foundation (layout, components, types, dashboard) | Completed |
 | P5 | Comparison workflow (upload → preview → configure → run → results → details) | Not Started |
 | P6 | Export & history (export, history, reopen, delete, secure files) | Not Started |
 | P7 | Quality & polish (responsive, states, tests, security, docs) | Not Started |
@@ -120,12 +120,12 @@
 | ID | Task | Status | Depends on |
 | --- | --- | --- | --- |
 | E1 | Changelith Tailwind v4 theme tokens (palette, surfaces, semantic change colors) | Completed | — |
-| E2 | `AppLayout` (sidebar + header + responsive mobile nav) | Not Started | E1 |
+| E2 | `AppLayout` (sidebar + header + responsive mobile nav) | Completed | E1 |
 | E3 | `AuthLayout` | Completed | E1 |
-| E4 | UI primitives: `BaseButton`, `BaseInput`, `BaseModal`, `BaseBadge`, `BaseTable`, `EmptyState`, `LoadingState` | In Progress | E1 |
+| E4 | UI primitives: `BaseButton`, `BaseInput`, `BaseModal`, `BaseBadge`, `BaseTable`, `EmptyState`, `LoadingState` | Completed | E1 |
 | E5 | Comparison components: `FileDropzone`, `FilePreview`, `ComparisonSummary`, `ComparisonTable`, `ChangeTypeBadge`, `RecordDifference`, `ComparisonFilters` | Not Started | E4 |
 | E6 | Pages: Dashboard, Comparisons (Index/Create/Configure/Processing/Show), Settings, Auth | In Progress | E2, A2–A4 |
-| E7 | TypeScript types: `comparison.ts`, `user.ts` (+ `index.ts` barrel) | Not Started | — |
+| E7 | TypeScript types: `comparison.ts`, `user.ts` (+ `index.ts` barrel) | Completed | — |
 | E8 | Responsive behaviour (cards instead of shrunken tables on mobile) | Not Started | E6 |
 
 #### F. Quality
@@ -170,6 +170,7 @@
 | C5 – CSV export | `c1f5eda` | `ComparisonExportService` (RFC 4180), 7 new tests |
 | C6 – Comparison edge cases | `b34c168` | `ComparisonEdgeCasesTest`, 10 new tests; no production change needed |
 | C7 – Normalization options documented | `12042f1` | Per-option effects and rule order documented on `NormalizationOptions`; no behaviour change |
+| P4 – Frontend foundation | `76a457a` | Types, UI primitives, `AppLayout`, dashboard; formatter for auth screens (`755aa46`) |
 
 ---
 
@@ -193,6 +194,18 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-29 — P4: Frontend foundation
+
+- **Did:**
+  - Added the TypeScript type layer mirroring the server: `types/user.ts` (`User`, extracted from the old `auth.ts`), `types/comparison.ts` (`ChangeType`, `ComparisonStatus`, `ComparisonOptions`, `ComparisonResult`, `Comparison`) and an `index.ts` barrel.
+  - Added the remaining UI primitives: `BaseBadge` (neutral/info/added/removed/modified variants), `BaseModal` (teleport + escape/backdrop close), `BaseTable` (typed `TableColumn`, `tbody`/`empty` slots), `EmptyState` (icon/action slots) and `LoadingState` (spinner, `role="status"`, explicitly no fake percentage).
+  - Added `AppLayout` — a sidebar + header shell with a `lg:` grid, an off-canvas mobile nav, active-item marking driven by the Inertia component name, and a "Soon" state for routes that do not exist yet.
+  - Rewired `Dashboard.vue` onto `AppLayout` + `EmptyState`, completing the dashboard shell started in P2.
+- **Decisions:** navigation items carry an explicit `href` (guarded by `v-if`) and only use `component` to mark the active link, rather than deriving the URL from the component name. `LoadingState` is deliberately a spinner, never a percentage — the honest-loading rule from the brief. The page-component/manifest rule (ADR-10) still applies: new pages must be built before HTTP tests can render them. `CHANGELOG.md` and `PROJECT_ROADMAP.md` were added to `vite.config.ts` `fmt.ignorePatterns` so the project formatter never reflows these hand-maintained docs.
+- **Verification:** `npm run check` clean (22 files formatted, 17 lint-clean) · `npm run types:check` clean · `npm run build` succeeds (598 modules) · `php artisan test` → **83 passed, 237 assertions** · `vendor/bin/pint --test` clean (66 files) · `vendor/bin/phpstan analyse --memory-limit=1G` → no errors.
+- **Commit:** `76a457a` (formatter/ignore-pattern commit: `755aa46`).
+- **Next task:** P5 — the comparison workflow (B1–B11), starting with B1 (upload step).
 
 ### 2026-12-29 — C7: Normalization options documented
 

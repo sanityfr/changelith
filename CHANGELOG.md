@@ -30,7 +30,12 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 - **Design tokens.** Changelith's palette (primary, canvas, surface, ink, muted,
   line, and the added/removed/modified change colours) defined as Tailwind v4
   theme tokens in `resources/css/app.css`.
-- **UI primitives.** `BaseInput` and `BaseButton`.
+- **UI primitives.** `BaseInput`, `BaseButton`, `BaseBadge`, `BaseModal`,
+  `BaseTable`, `EmptyState` and `LoadingState`. The loading state is a spinner
+  with an optional detail line — never a fake percentage.
+- **TypeScript types.** `types/user.ts` (`User`), `types/comparison.ts`
+  (`ChangeType`, `ComparisonStatus`, `ComparisonOptions`, `Comparison`,
+  `ComparisonResult`) and a barrel, mirroring the server-side models and enums.
 - **Tests.** `tests/Feature/Auth/{RegistrationTest,AuthenticationTest,PasswordResetTest}`
   covering screen access, registration, login, lock-out after five failed
   attempts, logout, and the full password reset flow.
@@ -89,6 +94,9 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 - **Tracking documents.** `PROJECT_ROADMAP.md` and this changelog.
 
 ### Changed
+- **App shell.** `AppLayout` — a sidebar + header layout with an off-canvas
+  mobile nav, active-item highlighting, and a "Soon" state for routes that do
+  not exist yet. The dashboard now renders inside it with an empty state.
 - **Normalization options are now documented.** `NormalizationOptions` spells out
   each option's default and exact effect, and the order in which the rules are
   applied, so any comparison can be explained from its stored
@@ -104,6 +112,9 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 - The root route `/` redirects: guests to the login screen, signed-in users to
   the dashboard. The starter kit's `Welcome` page is no longer routed to.
 - `Auth.user` is now typed as `User | null`, because guests have no user.
+- `CHANGELOG.md` and `PROJECT_ROADMAP.md` are excluded from the project
+  formatter (`vite.config.ts`), so the hand-maintained tracking docs are never
+  reflowed.
 
 ### Security
 - Login is rate limited to five failed attempts per email + IP combination.
