@@ -57,6 +57,21 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   for comparison. Rules are described by the `NormalizationOptions` value object,
   which round-trips to the `comparison_options` column.
 - **Tests.** `tests/Unit/Services/{CsvParserServiceTest,CsvNormalizerServiceTest}.php`.
+- **Comparison engine (`ComparisonService`).** Matches two parsed files by a
+  chosen identifier column using two keyed maps — one lookup per record, so the
+  work grows with the number of rows rather than the product of the two files'
+  sizes. It classifies every record and refuses to guess: a missing identifier
+  column, or identifier values that are empty or repeated, raises a
+  `ComparisonException` instead of silently producing a wrong answer.
+- **`DifferenceClassifier`.** The single place that decides *what* a difference
+  means — added, removed, modified or unchanged — and, for a modification, the
+  exact list of columns that changed. Kept apart from the matching so the rule
+  can be read and tested on its own.
+- **Result value objects.** `RowDifference` (one record's old/new normalized
+  values, change type and changed columns), `ComparisonSummary` (the four tallies
+  that mirror the `total_*` columns), and `ComparisonOutcome` (differences +
+  summary + the columns compared).
+- **Tests.** `tests/Unit/Services/{ComparisonServiceTest,DifferenceClassifierTest}.php`.
 - **Tracking documents.** `PROJECT_ROADMAP.md` and this changelog.
 
 ### Changed
