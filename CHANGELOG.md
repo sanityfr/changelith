@@ -34,9 +34,22 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 - **Tests.** `tests/Feature/Auth/{RegistrationTest,AuthenticationTest,PasswordResetTest}`
   covering screen access, registration, login, lock-out after five failed
   attempts, logout, and the full password reset flow.
+- **Comparison data layer.** `Comparison` and `ComparisonResult` models backed by
+  the `comparisons` and `comparison_results` migrations — the storage for every
+  comparison a user runs and each per-record outcome within it. Both carry
+  `user_id` / `comparison_id` foreign keys that cascade on delete, and results
+  store old/new values plus the changed fields as JSON so any column set works.
+- **`ChangeType` enum.** A backed enum (`added`, `removed`, `modified`,
+  `unchanged`) used by both the models and (later) the comparison engine.
+- **Factories.** `ComparisonFactory` and `ComparisonResultFactory` (with
+  `added` / `removed` / `unchanged` states) for tests.
+- **Tests.** `tests/Feature/Database/ComparisonModelsTest.php` and
+  `tests/Unit/ChangeTypeTest.php` covering relationships, JSON/enum casts, the
+  per-comparison unique record key, and cascade deletes.
 - **Tracking documents.** `PROJECT_ROADMAP.md` and this changelog.
 
 ### Changed
+- The `User` model now has a `comparisons` relationship.
 - The database connection is now **MySQL** (`changelith`); `.env.example` was
   updated to match so a fresh checkout connects without guesswork.
 - The application name is now **DiffDeck**.

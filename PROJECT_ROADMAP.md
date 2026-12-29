@@ -110,9 +110,9 @@
 | ID | Task | Status | Depends on |
 | --- | --- | --- | --- |
 | D0 | MySQL database configured and baseline migrations applied | Completed | — |
-| D1 | `comparisons` migration + model (`user_id`, file names/paths, `identifier_column`, `comparison_options` JSON, `status`, totals) | Not Started | P2 |
-| D2 | `comparison_results` migration + model (`comparison_id`, `record_key`, `change_type`, `old_values`/`new_values`/`changed_fields` JSON) | Not Started | P2 |
-| D3 | Indexes + foreign keys + cascade delete behaviour | Not Started | D1, D2 |
+| D1 | `comparisons` migration + model (`user_id`, file names/paths, `identifier_column`, `comparison_options` JSON, `status`, totals) | Completed | P2 |
+| D2 | `comparison_results` migration + model (`comparison_id`, `record_key`, `change_type`, `old_values`/`new_values`/`changed_fields` JSON) | Completed | P2 |
+| D3 | Indexes + foreign keys + cascade delete behaviour | Completed | D1, D2 |
 | D4 | Chunked inserts for large result sets (avoid memory blowups) | Not Started | D2 |
 
 #### E. Frontend
@@ -162,6 +162,7 @@
 | --- | --- | --- |
 | P0 – Repository & tracking docs | `3d9cceb` | Baseline Laravel 13 skeleton + `PROJECT_ROADMAP.md` / `CHANGELOG.md` |
 | P2 – Authentication (part of backend foundation) | `f7013cf` | Register / login / logout / password reset, dashboard shell, 23 tests green |
+| D1–D3 – Comparison data layer | `_pending_` | `Comparison` / `ComparisonResult` models, migrations, factories, cascade deletes, 32 tests green |
 
 ---
 
@@ -185,6 +186,20 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-29 — D1–D3: Comparison data layer (migrations, models, factories)
+
+- **Did:**
+  - Added the `ChangeType` backed enum (`added` / `removed` / `modified` / `unchanged`) with a `label()` helper.
+  - Created the `comparisons` migration: `user_id` (`cascadeOnDelete`), `name`, `identifier_column`, `status` (defaults to `completed`; reserved for the queued workflow in Phase Two), `comparison_options` JSON, old/new file name + path, four `total_*` counters, and an index on `user_id, created_at`.
+  - Created the `comparison_results` migration: `comparison_id` (`cascadeOnDelete`), `record_key`, `change_type`, `old_values` / `new_values` / `changed_fields` JSON, an index on `comparison_id, change_type`, and a unique key on `comparison_id, record_key`.
+  - Added the `Comparison` and `ComparisonResult` models with `ChangeType` / array casts and the `user` / `results` / `comparison` relationships; the `User` model gained a `comparisons` relationship.
+  - Added `ComparisonFactory` and `ComparisonResultFactory` (with `added`, `removed`, `unchanged` states).
+  - Added `tests/Feature/Database/ComparisonModelsTest.php` (relationships, casts, unique record key per comparison, cross-comparison reuse, cascade deletes) and `tests/Unit/ChangeTypeTest.php`.
+- **Decisions:** the `status` column is included now (per D1) so Phase Two's queued statuses need no schema change; `record_key` is unique **per comparison** rather than globally. Pint also corrected two pre-existing style slips (`LoginRequest`, `bootstrap/app.php`).
+- **Verification:** `php artisan migrate` (MySQL) succeeds · `php artisan test` → 32 passed, 126 assertions · `vendor/bin/pint` clean · `vendor/bin/phpstan analyse --memory-limit=1G` clean (no errors).
+- **Commit:** `_pending_`
+- **Next task:** P3/C1–C2 — `CsvParserService` and `CsvNormalizerService` (with tests) before the matching engine.
 
 ### 2026-12-29 — P1–P2: Infrastructure confirmed, Git initialized, authentication shipped
 

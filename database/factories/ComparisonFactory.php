@@ -1,0 +1,39 @@
+<?php
+
+namespace Database\Factories;
+
+use App\Models\Comparison;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+/**
+ * @extends Factory<Comparison>
+ */
+class ComparisonFactory extends Factory
+{
+    /**
+     * Define the model's default state.
+     *
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        $name = fake()->unique()->slug(2);
+
+        return [
+            'user_id' => User::factory(),
+            'name' => $name,
+            'identifier_column' => 'id',
+            'status' => 'completed',
+            'comparison_options' => [],
+            'old_file_name' => "{$name}-old.csv",
+            'old_file_path' => 'comparisons/'.fake()->uuid().'-old.csv',
+            'new_file_name' => "{$name}-new.csv",
+            'new_file_path' => 'comparisons/'.fake()->uuid().'-new.csv',
+            'total_added' => 0,
+            'total_removed' => 0,
+            'total_modified' => 0,
+            'total_unchanged' => 0,
+        ];
+    }
+}
