@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
 
-import BaseButton from '../../components/ui/BaseButton.vue';
-import BaseInput from '../../components/ui/BaseInput.vue';
-import AuthLayout from '../../layouts/AuthLayout.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import BaseInput from '@/components/ui/BaseInput.vue';
+import AuthLayout from '@/layouts/AuthLayout.vue';
 
 const props = defineProps<{
     email: string;

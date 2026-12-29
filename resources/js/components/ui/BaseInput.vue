@@ -42,7 +42,7 @@ function onInput(event: Event): void {
             v-focus="autofocus ?? false"
             :aria-invalid="error ? 'true' : undefined"
             :aria-describedby="describedBy"
-            class="block w-full rounded-lg border bg-surface px-3 py-2 text-sm text-ink shadow-xs transition outline-none placeholder:text-muted/60 focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
+            class="block w-full rounded-lg border bg-surface px-3 py-2 text-sm text-ink shadow-xs transition outline-none placeholder:text-muted/60 focus:ring-2 focus:ring-primary/20 disabled:opacity-60 cursor-pointer"
             :class="error ? 'border-removed focus:border-removed' : 'border-line focus:border-primary'"
             @input="onInput"
         />

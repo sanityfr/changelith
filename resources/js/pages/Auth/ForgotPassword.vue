@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Link, useForm } from '@inertiajs/vue3';
 
-import BaseButton from '../../components/ui/BaseButton.vue';
-import BaseInput from '../../components/ui/BaseInput.vue';
-import AuthLayout from '../../layouts/AuthLayout.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import BaseInput from '@/components/ui/BaseInput.vue';
+import AuthLayout from '@/layouts/AuthLayout.vue';
 
 defineProps<{
     status?: string;
