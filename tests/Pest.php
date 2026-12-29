@@ -44,7 +44,13 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Write a CSV string to a throwaway file and return its absolute path.
+ */
+function tempCsvFile(string $contents): string
 {
-    // ..
+    $path = tempnam(sys_get_temp_dir(), 'diffdeck_');
+    file_put_contents($path, $contents);
+
+    return $path;
 }

@@ -46,6 +46,17 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 - **Tests.** `tests/Feature/Database/ComparisonModelsTest.php` and
   `tests/Unit/ChangeTypeTest.php` covering relationships, JSON/enum casts, the
   per-comparison unique record key, and cascade deletes.
+- **CSV parser (`CsvParserService`).** Reads a header row and positional data
+  rows from a CSV file, strips a UTF-8 byte-order mark, converts common
+  single-byte encodings (Windows-1252 / ISO-8859-1) to UTF-8, skips blank lines,
+  keeps quoted fields intact, and reports rows whose column count does not match
+  the header instead of failing. `ParsedCsv` carries the result.
+- **Value normalizer (`CsvNormalizerService`).** Applies configurable rules —
+  trim whitespace, empty-as-null, numeric equivalence (`1,000` = `1000`), and
+  date equivalence (`02/01/2024` = `2024-01-02`) — to produce a canonical value
+  for comparison. Rules are described by the `NormalizationOptions` value object,
+  which round-trips to the `comparison_options` column.
+- **Tests.** `tests/Unit/Services/{CsvParserServiceTest,CsvNormalizerServiceTest}.php`.
 - **Tracking documents.** `PROJECT_ROADMAP.md` and this changelog.
 
 ### Changed

@@ -54,7 +54,7 @@
 | P0 | Project inspection & documentation | Completed |
 | P1 | Project inspection & architecture (confirmed plan) | Completed |
 | P2 | Backend foundation (database, models, auth, storage, requests, policies) | In Progress |
-| P3 | CSV parsing & comparison engine (+ tests) | Not Started |
+| P3 | CSV parsing & comparison engine (+ tests) | In Progress |
 | P4 | Frontend foundation (layout, components, types, dashboard) | Not Started |
 | P5 | Comparison workflow (upload → preview → configure → run → results → details) | Not Started |
 | P6 | Export & history (export, history, reopen, delete, secure files) | Not Started |
@@ -97,8 +97,8 @@
 
 | ID | Task | Status | Depends on |
 | --- | --- | --- | --- |
-| C1 | `CsvParserService` (headers, rows, encoding handling, malformed-row detection) | Not Started | P2 |
-| C2 | `CsvNormalizerService` (configurable: trim, empty vs null, numbers, dates) | Not Started | C1 |
+| C1 | `CsvParserService` (headers, rows, encoding handling, malformed-row detection) | Completed | P2 |
+| C2 | `CsvNormalizerService` (configurable: trim, empty vs null, numbers, dates) | Completed | C1 |
 | C3 | `ComparisonService` (identifier-keyed matching, O(n+m)) | Not Started | C1, C2 |
 | C4 | `DifferenceClassifier` (added / removed / modified / unchanged + changed fields) | Not Started | C3 |
 | C5 | `ComparisonExportService` (RFC-4180-safe CSV) | Not Started | C4 |
@@ -163,6 +163,7 @@
 | P0 – Repository & tracking docs | `3d9cceb` | Baseline Laravel 13 skeleton + `PROJECT_ROADMAP.md` / `CHANGELOG.md` |
 | P2 – Authentication (part of backend foundation) | `f7013cf` | Register / login / logout / password reset, dashboard shell, 23 tests green |
 | D1–D3 – Comparison data layer | `94b4dbb` | `Comparison` / `ComparisonResult` models, migrations, factories, cascade deletes, 32 tests green |
+| C1–C2 – CSV parsing & normalization | `_pending_` | `CsvParserService`, `CsvNormalizerService`, `ParsedCsv`, `NormalizationOptions`, 17 new tests |
 
 ---
 
@@ -186,6 +187,19 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-29 — C1–C2: CSV parsing & value normalization
+
+- **Did:**
+  - Added `CsvParserService` (native `SplFileObject`, ADR-02): reads a header row plus positional data rows, strips a UTF-8 BOM, best-effort detects and converts single-byte encodings to UTF-8, skips blank lines, keeps quoted fields (including embedded commas/newlines) intact, and reports — without failing — rows whose column count does not match the header. Unreadable files and header-less files throw `CsvParseException`.
+  - Added the `ParsedCsv` read-only value object (headers, rows, `malformedRows`, `encoding`) with small helpers (`rowCount`, `columnCount`, `hasHeader`, `indexOf`).
+  - Added `NormalizationOptions`, a read-only value object for the four configurable rules (trim, empty-as-null, numeric, date) that round-trips to/from the `comparison_options` JSON column.
+  - Added `CsvNormalizerService`, applying those rules to a cell (and a whole row) to produce a canonical string (or null) for plain `===` comparison. Conservatively documented semantics: numbers via thousands-separator + trailing-zero rules, dates tried ISO-first then day-first; unrecognised values are returned unchanged.
+  - Added `tempCsvFile()` test helper and 17 tests (`tests/Unit/Services/CsvParserServiceTest.php`, `CsvNormalizerServiceTest.php`).
+- **Decisions:** the parser returns rows positionally and only trims headers — value trimming is a normalization concern (C2), so the raw file is preserved. Encoding detection is a documented best-effort (UTF-8 → Windows-1252 → ISO-8859-1) with a raw-bytes fallback rather than a hard failure. Number/date normalization is **opt-in** (off by default) to avoid silently rewriting identifiers.
+- **Verification:** `php artisan test` → 49 passed, 160 assertions · `vendor/bin/pint` clean (55 files) · `vendor/bin/phpstan analyse --memory-limit=1G` clean.
+- **Commit:** `_pending_`
+- **Next task:** C3/C4 — `ComparisonService` (identifier-keyed O(n+m) matching) + `DifferenceClassifier`.
 
 ### 2026-12-29 — D1–D3: Comparison data layer (migrations, models, factories)
 

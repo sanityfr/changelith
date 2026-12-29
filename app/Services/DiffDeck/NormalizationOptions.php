@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Services\DiffDeck;
+
+/**
+ * The configurable rules that decide whether two cells count as "the same".
+ *
+ * These are persisted (as JSON) inside `comparisons.comparison_options` so a
+ * stored comparison can always be explained or repeated. See C7 in the roadmap.
+ */
+final readonly class NormalizationOptions
+{
+    public function __construct(
+        /** Collapse leading/trailing whitespace before comparing. */
+        public bool $trimWhitespace = true,
+        /** Treat an empty string as equivalent to a missing value (null). */
+        public bool $emptyAsNull = true,
+        /** Compare numbers by value: `1,000`, `1000` and `1000.0` are equal. */
+        public bool $normalizeNumbers = false,
+        /** Compare dates by day: `2024-01-02`, `02/01/2024` and `2024/01/02` are equal. */
+        public bool $normalizeDates = false,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function fromArray(array $data): self
+    {
+        return new self(
+            trimWhitespace: (bool) ($data['trim_whitespace'] ?? true),
+            emptyAsNull: (bool) ($data['empty_as_null'] ?? true),
+            normalizeNumbers: (bool) ($data['normalize_numbers'] ?? false),
+            normalizeDates: (bool) ($data['normalize_dates'] ?? false),
+        );
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    public function toArray(): array
+    {
+        return [
+            'trim_whitespace' => $this->trimWhitespace,
+            'empty_as_null' => $this->emptyAsNull,
+            'normalize_numbers' => $this->normalizeNumbers,
+            'normalize_dates' => $this->normalizeDates,
+        ];
+    }
+}
