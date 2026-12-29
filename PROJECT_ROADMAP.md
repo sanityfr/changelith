@@ -1,6 +1,6 @@
 # PROJECT_ROADMAP.md
 
-**Project:** DiffDeck — "Compare files. Understand every change."
+**Project:** Changelith — "Compare files. Understand every change."
 **Purpose of this file:** The single source of truth for what is built, what is next, and why decisions were made. If this file and the code disagree, the code is not yet "done" — the roadmap is updated only after a feature works and its tests pass.
 
 ---
@@ -26,7 +26,7 @@
 
 | Item | Value |
 | --- | --- |
-| Product | DiffDeck (CSV comparison platform) |
+| Product | Changelith (CSV comparison platform) |
 | Working dir | `c:\Users\HP\Herd\changelith` |
 | Laravel | 13.49.0 |
 | PHP | 8.5.13 |
@@ -119,7 +119,7 @@
 
 | ID | Task | Status | Depends on |
 | --- | --- | --- | --- |
-| E1 | DiffDeck Tailwind v4 theme tokens (palette, surfaces, semantic change colors) | Completed | — |
+| E1 | Changelith Tailwind v4 theme tokens (palette, surfaces, semantic change colors) | Completed | — |
 | E2 | `AppLayout` (sidebar + header + responsive mobile nav) | Not Started | E1 |
 | E3 | `AuthLayout` | Completed | E1 |
 | E4 | UI primitives: `BaseButton`, `BaseInput`, `BaseModal`, `BaseBadge`, `BaseTable`, `EmptyState`, `LoadingState` | In Progress | E1 |
@@ -144,7 +144,7 @@
 
 | ID | Decision | Rationale | Status |
 | --- | --- | --- | --- |
-| ADR-01 | Comparison logic lives in `app/Services/DiffDeck/` service classes, never in controllers | Keeps the core testable and independent of HTTP | Accepted |
+| ADR-01 | Comparison logic lives in `app/Services/Changelith/` service classes, never in controllers | Keeps the core testable and independent of HTTP | Accepted |
 | ADR-02 | Use native `fgetcsv`/`SplFileObject` for CSV parsing for the MVP (no `league/csv` yet) | Zero new dependencies; adequate for MVP limits. Revisit if encoding/edge cases prove painful | Accepted (revisit in P3) |
 | ADR-03 | Match records by the chosen identifier with two keyed maps (O(n+m)), not nested loops | Correct + linear-time; matches the product spec | Accepted |
 | ADR-04 | Synchronous comparison first; introduce Queues/Jobs only when real file sizes require it | Avoid premature complexity; keep the demo honest | Accepted |
@@ -164,6 +164,8 @@
 | P2 – Authentication (part of backend foundation) | `f7013cf` | Register / login / logout / password reset, dashboard shell, 23 tests green |
 | D1–D3 – Comparison data layer | `94b4dbb` | `Comparison` / `ComparisonResult` models, migrations, factories, cascade deletes, 32 tests green |
 | C1–C2 – CSV parsing & normalization | `d08dc26` | `CsvParserService`, `CsvNormalizerService`, `ParsedCsv`, `NormalizationOptions`, 17 new tests |
+| Auth route/import refactor | `981cd1f` | `routes/auth.php` controller-group form; auth pages use `@/` alias imports |
+| Naming – DiffDeck → Changelith | `1067bbc` | Engine namespace, `APP_NAME`, docs and UI renamed; 49 tests green |
 
 ---
 
@@ -187,6 +189,19 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-29 — Naming: DiffDeck → Changelith (final product name)
+
+- **Did:**
+  - Renamed the engine namespace directory `app/Services/DiffDeck` → `app/Services/Changelith` (via `git mv`, so history follows the files) and updated `namespace App\Services\Changelith;` in all five service/value-object files.
+  - Updated every reference: the two engine unit tests, `tests/Pest.php` (temp-file prefix), `APP_NAME` in `.env` / `.env.example`, the `routes/web.php` and `resources/css/app.css` comments, and the `Auth/Login` subtitle.
+  - Changed the logo mark from `D` to `C` in both `AuthLayout.vue` and `Dashboard.vue` so the brand matches the name.
+  - Recorded the earlier auth refactor (`981cd1f`): `routes/auth.php` moved to the `Route::controller(...)->group(...)` form with `->name('password.email')` on the POST route; the four auth pages switched to `@/` alias imports; `BaseInput` gained `cursor-pointer`.
+  - Refreshed the composer autoloader (`composer dump-autoload`) after the PSR-4 change.
+- **Decisions:** the product is **Changelith** everywhere — code namespace, app name, docs and UI. A case-insensitive repo-wide search for the old name now returns nothing, so the rename is exhaustive rather than cosmetic. Capitalisation is title case (**Changelith**), per the confirmed choice.
+- **Verification:** `composer dump-autoload` OK · `php artisan test` → **49 passed, 160 assertions** · `vendor/bin/pint --test` clean (55 files) · `vendor/bin/phpstan analyse --memory-limit=1G` → no errors · `npm run types:check` clean · `npm run build` succeeds.
+- **Commit:** `1067bbc` (rename contract); preceding `981cd1f` (auth import/style refactor).
+- **Next task:** C3/C4 — `ComparisonService` (identifier-keyed O(n+m) matching) + `DifferenceClassifier`.
 
 ### 2026-12-29 — C1–C2: CSV parsing & value normalization
 
@@ -221,7 +236,7 @@ Newest entries on top. Each entry: date · milestone · what changed · decision
   - Switched the connection to MySQL (`changelith`) and applied the baseline migrations.
   - Initialized Git and committed the baseline.
   - Built session authentication: registration, login, logout, forgotten-password and reset-password (controllers, Form Requests, `routes/auth.php`).
-  - Built the auth screens (`AuthLayout`, `Auth/*`) and a minimal authenticated `Dashboard` shell, plus the DiffDeck Tailwind v4 design tokens and the first two UI primitives (`BaseInput`, `BaseButton`).
+  - Built the auth screens (`AuthLayout`, `Auth/*`) and a minimal authenticated `Dashboard` shell, plus the Changelith Tailwind v4 design tokens and the first two UI primitives (`BaseInput`, `BaseButton`).
   - Root `/` now sends guests to login and signed-in users to the dashboard.
 - **Decisions:** ADR-08 (MySQL + sqlite tests), ADR-09 (hand-built auth), ADR-10 (page components must be built), ADR-11 (login rate limiting) — all accepted.
 - **Verification:** `php artisan test` → 23 passed, 104 assertions · `npm run types:check` clean · `vendor/bin/pint` clean · `npm run build` succeeds.
