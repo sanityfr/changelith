@@ -99,8 +99,8 @@
 | --- | --- | --- | --- |
 | C1 | `CsvParserService` (headers, rows, encoding handling, malformed-row detection) | Completed | P2 |
 | C2 | `CsvNormalizerService` (configurable: trim, empty vs null, numbers, dates) | Completed | C1 |
-| C3 | `ComparisonService` (identifier-keyed matching, O(n+m)) | Not Started | C1, C2 |
-| C4 | `DifferenceClassifier` (added / removed / modified / unchanged + changed fields) | Not Started | C3 |
+| C3 | `ComparisonService` (identifier-keyed matching, O(n+m)) | Completed | C1, C2 |
+| C4 | `DifferenceClassifier` (added / removed / modified / unchanged + changed fields) | Completed | C3 |
 | C5 | `ComparisonExportService` (RFC-4180-safe CSV) | Not Started | C4 |
 | C6 | Edge cases: duplicate ids, empty ids, missing columns, column reorder, empty vs null, numeric formats, whitespace, date formats, ignored columns, malformed CSV, encodings | Not Started | C4 |
 | C7 | Normalization options are configurable and each option's effect is documented | Not Started | C2 |
@@ -166,6 +166,7 @@
 | C1–C2 – CSV parsing & normalization | `d08dc26` | `CsvParserService`, `CsvNormalizerService`, `ParsedCsv`, `NormalizationOptions`, 17 new tests |
 | Auth route/import refactor | `981cd1f` | `routes/auth.php` controller-group form; auth pages use `@/` alias imports |
 | Naming – DiffDeck → Changelith | `1067bbc` | Engine namespace, `APP_NAME`, docs and UI renamed; 49 tests green |
+| C3–C4 – Comparison engine | `9abdbcb` | `ComparisonService`, `DifferenceClassifier`, result value objects, `ComparisonException`, 17 new tests |
 
 ---
 
@@ -189,6 +190,20 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-29 — C3–C4: Comparison engine (identifier-keyed matching + classification)
+
+- **Did:**
+  - Added `ComparisonService::compare(ParsedCsv $old, ParsedCsv $new, string $identifierColumn, NormalizationOptions $options, ?array $columns = null)`. Both files are indexed into keyed maps — one lookup per record — so the cost is linear in the row count rather than quadratic (ADR-03, honouring the brief's O(n+m) requirement). Output order is old-file order followed by records that exist only in the new file.
+  - Default column set is every header of either file except the identifier, in old-file order; an explicit column list is honoured verbatim. A column present in only one file is compared as `null` on the missing side, so it reads as a change rather than an error.
+  - Added `DifferenceClassifier::classify()` (C4) — the one place that decides added / removed / modified / unchanged, and for a modification the exact list of changed columns. It deliberately treats a missing value (`null`) and an empty string as different.
+  - Added the result value objects: `RowDifference` (record key, change type, old/new normalized values, changed columns), `ComparisonSummary` (the four tallies, mirroring the `total_*` columns, with `total()`), and `ComparisonOutcome` (differences + summary + compared columns).
+  - Added `ComparisonException` for the cases the engine refuses to guess at: a missing identifier column, and identifier values that are empty or repeated. Messages name the offending values/rows (truncated with a "+N more" suffix) instead of failing silently.
+  - Added 17 tests: `tests/Unit/Services/DifferenceClassifierTest.php` (6) and `tests/Unit/Services/ComparisonServiceTest.php` (11, including an end-to-end run over two real CSV files written by `CsvParserService`).
+- **Decisions:** the engine **refuses** rather than guesses — ambiguous keys throw instead of silently dropping or overwriting a record, keeping the project's "no hidden behaviour" stance (C6 will make the policy configurable). `changedFields` is `null` unless a record was modified, so "changed columns" always means something. The identifier is matched through the same normalizer as the data, so `" 1 "` and `"1"` are the same record.
+- **Verification:** `php artisan test` → **66 passed, 205 assertions** · `vendor/bin/pint --test` clean (63 files) · `vendor/bin/phpstan analyse --memory-limit=1G` → no errors.
+- **Commit:** `9abdbcb`
+- **Next task:** C5 — `ComparisonExportService` (RFC-4180-safe CSV export of the results).
 
 ### 2026-12-29 — Naming: DiffDeck → Changelith (final product name)
 
