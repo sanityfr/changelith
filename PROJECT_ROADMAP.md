@@ -163,7 +163,7 @@
 | P0 – Repository & tracking docs | `3d9cceb` | Baseline Laravel 13 skeleton + `PROJECT_ROADMAP.md` / `CHANGELOG.md` |
 | P2 – Authentication (part of backend foundation) | `f7013cf` | Register / login / logout / password reset, dashboard shell, 23 tests green |
 | D1–D3 – Comparison data layer | `94b4dbb` | `Comparison` / `ComparisonResult` models, migrations, factories, cascade deletes, 32 tests green |
-| C1–C2 – CSV parsing & normalization | `_pending_` | `CsvParserService`, `CsvNormalizerService`, `ParsedCsv`, `NormalizationOptions`, 17 new tests |
+| C1–C2 – CSV parsing & normalization | `d08dc26` | `CsvParserService`, `CsvNormalizerService`, `ParsedCsv`, `NormalizationOptions`, 17 new tests |
 
 ---
 
@@ -198,7 +198,7 @@ Newest entries on top. Each entry: date · milestone · what changed · decision
   - Added `tempCsvFile()` test helper and 17 tests (`tests/Unit/Services/CsvParserServiceTest.php`, `CsvNormalizerServiceTest.php`).
 - **Decisions:** the parser returns rows positionally and only trims headers — value trimming is a normalization concern (C2), so the raw file is preserved. Encoding detection is a documented best-effort (UTF-8 → Windows-1252 → ISO-8859-1) with a raw-bytes fallback rather than a hard failure. Number/date normalization is **opt-in** (off by default) to avoid silently rewriting identifiers.
 - **Verification:** `php artisan test` → 49 passed, 160 assertions · `vendor/bin/pint` clean (55 files) · `vendor/bin/phpstan analyse --memory-limit=1G` clean.
-- **Commit:** `_pending_`
+- **Commit:** `d08dc26`
 - **Next task:** C3/C4 — `ComparisonService` (identifier-keyed O(n+m) matching) + `DifferenceClassifier`.
 
 ### 2026-12-29 — D1–D3: Comparison data layer (migrations, models, factories)
