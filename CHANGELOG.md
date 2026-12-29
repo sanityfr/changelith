@@ -72,6 +72,13 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   that mirror the `total_*` columns), and `ComparisonOutcome` (differences +
   summary + the columns compared).
 - **Tests.** `tests/Unit/Services/{ComparisonServiceTest,DifferenceClassifierTest}.php`.
+- **CSV export (`ComparisonExportService`).** Turns a comparison's results into a
+  downloadable report: one row per record carrying the identifier, what happened
+  to it, which columns changed, and the old and new value of every compared
+  column. Output follows RFC 4180 (comma-separated, quotes doubled, CRLF record
+  separators, no non-standard backslash escaping) so it opens cleanly in a
+  spreadsheet and reads back identically through any conforming CSV parser.
+- **Tests.** `tests/Unit/Services/ComparisonExportServiceTest.php`.
 - **Tracking documents.** `PROJECT_ROADMAP.md` and this changelog.
 
 ### Changed
