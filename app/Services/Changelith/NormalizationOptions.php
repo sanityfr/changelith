@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\DiffDeck;
+namespace App\Services\Changelith;
 
 /**
  * The configurable rules that decide whether two cells count as "the same".

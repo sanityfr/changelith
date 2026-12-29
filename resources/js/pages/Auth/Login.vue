@@ -20,7 +20,7 @@ function submit(): void {
 </script>
 
 <template>
-    <AuthLayout title="Welcome back" subtitle="Sign in to continue to DiffDeck.">
+    <AuthLayout title="Welcome back" subtitle="Sign in to continue to Changelith.">
         <form class="space-y-5" @submit.prevent="submit">
             <BaseInput
                 id="email"

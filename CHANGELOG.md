@@ -1,6 +1,6 @@
 # CHANGELOG.md
 
-All notable changes to **DiffDeck** are documented in this file.
+All notable changes to **Changelith** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project aims to follow [Semantic Versioning](https://semver.org/).
@@ -27,7 +27,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   `Auth/ForgotPassword` and `Auth/ResetPassword`.
 - **Dashboard shell.** A minimal authenticated landing page with a log-out
   action and an empty state, ready for the comparison history in a later phase.
-- **Design tokens.** DiffDeck's palette (primary, canvas, surface, ink, muted,
+- **Design tokens.** Changelith's palette (primary, canvas, surface, ink, muted,
   line, and the added/removed/modified change colours) defined as Tailwind v4
   theme tokens in `resources/css/app.css`.
 - **UI primitives.** `BaseInput` and `BaseButton`.
@@ -63,7 +63,11 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 - The `User` model now has a `comparisons` relationship.
 - The database connection is now **MySQL** (`changelith`); `.env.example` was
   updated to match so a fresh checkout connects without guesswork.
-- The application name is now **DiffDeck**.
+- The application name is now **Changelith** (`APP_NAME`, `.env.example`, and the
+  page titles that read from it).
+- **Renamed the engine namespace:** `App\Services\DiffDeck` → `App\Services\Changelith`
+  to match the product name. All imports, tests, and the avatar mark (`D` → `C`)
+  were updated; a case-insensitive search for the old name now returns nothing.
 - The root route `/` redirects: guests to the login screen, signed-in users to
   the dashboard. The starter kit's `Welcome` page is no longer routed to.
 - `Auth.user` is now typed as `User | null`, because guests have no user.

@@ -49,7 +49,7 @@ expect()->extend('toBeOne', function () {
  */
 function tempCsvFile(string $contents): string
 {
-    $path = tempnam(sys_get_temp_dir(), 'diffdeck_');
+    $path = tempnam(sys_get_temp_dir(), 'changelith_');
     file_put_contents($path, $contents);
 
     return $path;

@@ -24,9 +24,9 @@ function logout(): void {
                         class="flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-white"
                         aria-hidden="true"
                     >
-                        D
+                        C
                     </span>
-                    <span class="text-sm font-semibold tracking-tight text-ink">DiffDeck</span>
+                    <span class="text-sm font-semibold tracking-tight text-ink">Changelith</span>
                 </div>
 
                 <div class="flex items-center gap-3">

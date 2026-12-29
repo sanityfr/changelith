@@ -1,7 +1,7 @@
 <?php
 
-use App\Services\DiffDeck\CsvNormalizerService;
-use App\Services\DiffDeck\NormalizationOptions;
+use App\Services\Changelith\CsvNormalizerService;
+use App\Services\Changelith\NormalizationOptions;
 
 function normalizeCell(?string $value, ?NormalizationOptions $options = null): ?string
 {

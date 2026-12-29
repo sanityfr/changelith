@@ -18,7 +18,7 @@ defineProps<{
                         class="flex size-11 items-center justify-center rounded-xl bg-primary text-lg font-semibold text-white"
                         aria-hidden="true"
                     >
-                        D
+                        C
                     </span>
                     <h1 class="mt-4 text-xl font-semibold tracking-tight text-ink">{{ title }}</h1>
                     <p v-if="subtitle" class="mt-1 text-sm text-muted">{{ subtitle }}</p>

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Route;
 | Web Routes
 |--------------------------------------------------------------------------
 |
-| DiffDeck sends visitors straight to the product: authenticated users land
+| Changelith sends visitors straight to the product: authenticated users land
 | on the dashboard, everyone else is sent to the login screen.
 |
 */

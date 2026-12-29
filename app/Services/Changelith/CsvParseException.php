@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\DiffDeck;
+namespace App\Services\Changelith;
 
 use RuntimeException;
 

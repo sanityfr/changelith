@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\DiffDeck;
+namespace App\Services\Changelith;
 
 /**
  * The raw result of reading a CSV file, before any normalization is applied.

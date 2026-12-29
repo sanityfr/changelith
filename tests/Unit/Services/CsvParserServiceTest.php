@@ -1,7 +1,7 @@
 <?php
 
-use App\Services\DiffDeck\CsvParseException;
-use App\Services\DiffDeck\CsvParserService;
+use App\Services\Changelith\CsvParseException;
+use App\Services\Changelith\CsvParserService;
 
 test('it reads the header row and data rows', function () {
     $parsed = (new CsvParserService)->parse(tempCsvFile("id,name\n1,Alice\n2,Bob\n"));
@@ -52,7 +52,7 @@ test('it converts Windows-1252 content to UTF-8', function () {
 });
 
 test('it throws when the file does not exist', function () {
-    (new CsvParserService)->parse(sys_get_temp_dir().'/diffdeck_missing_'.uniqid().'.csv');
+    (new CsvParserService)->parse(sys_get_temp_dir().'/changelith_missing_'.uniqid().'.csv');
 })->throws(CsvParseException::class);
 
 test('it throws when the file has no header row', function () {
