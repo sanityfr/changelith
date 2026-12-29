@@ -19,7 +19,11 @@ type NavItem = {
 
 const navigation: NavItem[] = [
     { label: 'Dashboard', href: '/dashboard', component: 'Dashboard' },
-    { label: 'New comparison', soon: true },
+    {
+        label: 'New comparison',
+        href: '/comparisons/create',
+        component: 'Comparisons/Create',
+    },
     { label: 'All comparisons', soon: true },
 ];
 

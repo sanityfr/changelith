@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 /*
@@ -53,4 +54,12 @@ function tempCsvFile(string $contents): string
     file_put_contents($path, $contents);
 
     return $path;
+}
+
+/**
+ * A fake uploaded CSV file with the given contents, for upload tests.
+ */
+function fakeCsvUpload(string $name, string $contents): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent($name, $contents);
 }
