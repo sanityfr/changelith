@@ -79,6 +79,13 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   separators, no non-standard backslash escaping) so it opens cleanly in a
   spreadsheet and reads back identically through any conforming CSV parser.
 - **Tests.** `tests/Unit/Services/ComparisonExportServiceTest.php`.
+- **Edge-case coverage.** `tests/Unit/Services/ComparisonEdgeCasesTest.php` pins
+  down how the engine behaves on the awkward inputs the brief calls out: columns
+  in a different order, columns left out of the comparison, whitespace-only and
+  empty-versus-blank values, numerically and date-formatted values, a
+  Windows-1252 file compared against a UTF-8 file, malformed rows, a column that
+  exists in only one file, and case-sensitive header names. No production change
+  was needed — the parser, normalizer and classifier already handle every case.
 - **Tracking documents.** `PROJECT_ROADMAP.md` and this changelog.
 
 ### Changed

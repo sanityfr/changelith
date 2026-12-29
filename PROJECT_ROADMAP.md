@@ -102,7 +102,7 @@
 | C3 | `ComparisonService` (identifier-keyed matching, O(n+m)) | Completed | C1, C2 |
 | C4 | `DifferenceClassifier` (added / removed / modified / unchanged + changed fields) | Completed | C3 |
 | C5 | `ComparisonExportService` (RFC-4180-safe CSV) | Completed | C4 |
-| C6 | Edge cases: duplicate ids, empty ids, missing columns, column reorder, empty vs null, numeric formats, whitespace, date formats, ignored columns, malformed CSV, encodings | Not Started | C4 |
+| C6 | Edge cases: duplicate ids, empty ids, missing columns, column reorder, empty vs null, numeric formats, whitespace, date formats, ignored columns, malformed CSV, encodings | Completed | C4 |
 | C7 | Normalization options are configurable and each option's effect is documented | Not Started | C2 |
 
 #### D. Database
@@ -168,6 +168,7 @@
 | Naming – DiffDeck → Changelith | `1067bbc` | Engine namespace, `APP_NAME`, docs and UI renamed; 49 tests green |
 | C3–C4 – Comparison engine | `9abdbcb` | `ComparisonService`, `DifferenceClassifier`, result value objects, `ComparisonException`, 17 new tests |
 | C5 – CSV export | `c1f5eda` | `ComparisonExportService` (RFC 4180), 7 new tests |
+| C6 – Comparison edge cases | `b34c168` | `ComparisonEdgeCasesTest`, 10 new tests; no production change needed |
 
 ---
 
@@ -191,6 +192,16 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-29 — C6: Comparison engine edge cases
+
+- **Did:**
+  - Added `tests/Unit/Services/ComparisonEdgeCasesTest.php` (10 tests) that drive whole CSV files through parse → compare → classify, covering the brief's C6 list: columns in a different order (records still match, because columns are addressed by header name rather than position); columns left out of the comparison (an ignored column can change without the record reading as modified); whitespace-only differences; an empty value versus a whitespace-only value; `"1,000"` vs `1000` with number normalization on; `02/01/2024` vs `2024-01-02` with date normalization on; a Windows-1252 file compared against a UTF-8 file (both sides normalize to the same text); malformed rows (excluded from the comparison but reported on `ParsedCsv::$malformedRows`); a column present in only one file (reads as a **modification**, not an error); and header names compared case-sensitively (an `id`/`ID` mismatch throws `ComparisonException`).
+  - The duplicate-identifier and empty-identifier cases from the C6 list were already pinned by `ComparisonServiceTest` (C3–C4), so they are not duplicated here.
+- **Decisions:** **no production code changed.** This task existed to *prove* the C3–C4 policy rather than extend it; where a case already behaved correctly the test records the contract instead of introducing new behaviour. It confirms two semantics worth keeping: comparison columns are matched by header name (so a reorder is not a difference), and a column that exists in only one file stays a modification — the four change types keep meaning what they say.
+- **Verification:** `php artisan test` → **83 passed, 237 assertions** · `vendor/bin/pint --test` clean (66 files) · `vendor/bin/phpstan analyse --memory-limit=1G` → no errors.
+- **Commit:** `b34c168`
+- **Next task:** C7 — document each normalization option's effect (and how the options are stored per comparison).
 
 ### 2026-12-29 — C5: CSV export (RFC 4180)
 
