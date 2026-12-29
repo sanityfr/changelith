@@ -162,7 +162,7 @@
 | --- | --- | --- |
 | P0 – Repository & tracking docs | `3d9cceb` | Baseline Laravel 13 skeleton + `PROJECT_ROADMAP.md` / `CHANGELOG.md` |
 | P2 – Authentication (part of backend foundation) | `f7013cf` | Register / login / logout / password reset, dashboard shell, 23 tests green |
-| D1–D3 – Comparison data layer | `_pending_` | `Comparison` / `ComparisonResult` models, migrations, factories, cascade deletes, 32 tests green |
+| D1–D3 – Comparison data layer | `94b4dbb` | `Comparison` / `ComparisonResult` models, migrations, factories, cascade deletes, 32 tests green |
 
 ---
 
@@ -198,7 +198,7 @@ Newest entries on top. Each entry: date · milestone · what changed · decision
   - Added `tests/Feature/Database/ComparisonModelsTest.php` (relationships, casts, unique record key per comparison, cross-comparison reuse, cascade deletes) and `tests/Unit/ChangeTypeTest.php`.
 - **Decisions:** the `status` column is included now (per D1) so Phase Two's queued statuses need no schema change; `record_key` is unique **per comparison** rather than globally. Pint also corrected two pre-existing style slips (`LoginRequest`, `bootstrap/app.php`).
 - **Verification:** `php artisan migrate` (MySQL) succeeds · `php artisan test` → 32 passed, 126 assertions · `vendor/bin/pint` clean · `vendor/bin/phpstan analyse --memory-limit=1G` clean (no errors).
-- **Commit:** `_pending_`
+- **Commit:** `94b4dbb`
 - **Next task:** P3/C1–C2 — `CsvParserService` and `CsvNormalizerService` (with tests) before the matching engine.
 
 ### 2026-12-29 — P1–P2: Infrastructure confirmed, Git initialized, authentication shipped
