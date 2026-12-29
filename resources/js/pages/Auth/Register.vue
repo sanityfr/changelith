@@ -20,7 +20,10 @@ function submit(): void {
 </script>
 
 <template>
-    <AuthLayout title="Create your account" subtitle="Start comparing files in a minute.">
+    <AuthLayout
+        title="Create your account"
+        subtitle="Start comparing files in a minute."
+    >
         <form class="space-y-5" @submit.prevent="submit">
             <BaseInput
                 id="name"
@@ -61,12 +64,17 @@ function submit(): void {
                 required
             />
 
-            <BaseButton :loading="form.processing" class="w-full">Create account</BaseButton>
+            <BaseButton :loading="form.processing" class="w-full"
+                >Create account</BaseButton
+            >
         </form>
 
         <p class="mt-6 text-center text-sm text-muted">
             Already have an account?
-            <Link href="/login" class="font-medium text-primary hover:text-primary-strong">
+            <Link
+                href="/login"
+                class="font-medium text-primary hover:text-primary-strong"
+            >
                 Sign in
             </Link>
         </p>

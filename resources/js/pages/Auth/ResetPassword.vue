@@ -25,7 +25,10 @@ function submit(): void {
 </script>
 
 <template>
-    <AuthLayout title="Choose a new password" subtitle="Pick something you haven't used before.">
+    <AuthLayout
+        title="Choose a new password"
+        subtitle="Pick something you haven't used before."
+    >
         <form class="space-y-5" @submit.prevent="submit">
             <BaseInput
                 id="email"
@@ -58,7 +61,9 @@ function submit(): void {
                 required
             />
 
-            <BaseButton :loading="form.processing" class="w-full">Reset password</BaseButton>
+            <BaseButton :loading="form.processing" class="w-full"
+                >Reset password</BaseButton
+            >
         </form>
     </AuthLayout>
 </template>

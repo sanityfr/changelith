@@ -11,7 +11,9 @@ defineProps<{
     <div class="flex min-h-screen flex-col bg-canvas">
         <Head :title="title" />
 
-        <main class="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6">
+        <main
+            class="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6"
+        >
             <div class="w-full max-w-md">
                 <div class="mb-6 flex flex-col items-center text-center">
                     <span
@@ -20,11 +22,19 @@ defineProps<{
                     >
                         C
                     </span>
-                    <h1 class="mt-4 text-xl font-semibold tracking-tight text-ink">{{ title }}</h1>
-                    <p v-if="subtitle" class="mt-1 text-sm text-muted">{{ subtitle }}</p>
+                    <h1
+                        class="mt-4 text-xl font-semibold tracking-tight text-ink"
+                    >
+                        {{ title }}
+                    </h1>
+                    <p v-if="subtitle" class="mt-1 text-sm text-muted">
+                        {{ subtitle }}
+                    </p>
                 </div>
 
-                <div class="rounded-2xl border border-line bg-surface p-6 shadow-xs sm:p-8">
+                <div
+                    class="rounded-2xl border border-line bg-surface p-6 shadow-xs sm:p-8"
+                >
                     <slot />
                 </div>
 

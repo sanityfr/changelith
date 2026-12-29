@@ -42,11 +42,16 @@ function submit(): void {
                 :error="form.errors.email"
             />
 
-            <BaseButton :loading="form.processing" class="w-full">Email reset link</BaseButton>
+            <BaseButton :loading="form.processing" class="w-full"
+                >Email reset link</BaseButton
+            >
         </form>
 
         <p class="mt-6 text-center text-sm text-muted">
-            <Link href="/login" class="font-medium text-primary hover:text-primary-strong">
+            <Link
+                href="/login"
+                class="font-medium text-primary hover:text-primary-strong"
+            >
                 Back to sign in
             </Link>
         </p>

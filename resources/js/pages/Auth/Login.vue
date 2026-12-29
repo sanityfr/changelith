@@ -20,7 +20,10 @@ function submit(): void {
 </script>
 
 <template>
-    <AuthLayout title="Welcome back" subtitle="Sign in to continue to Changelith.">
+    <AuthLayout
+        title="Welcome back"
+        subtitle="Sign in to continue to Changelith."
+    >
         <form class="space-y-5" @submit.prevent="submit">
             <BaseInput
                 id="email"
@@ -44,7 +47,9 @@ function submit(): void {
             />
 
             <div class="flex items-center justify-between gap-4">
-                <label class="inline-flex items-center gap-2 text-sm text-muted">
+                <label
+                    class="inline-flex items-center gap-2 text-sm text-muted"
+                >
                     <input
                         v-model="form.remember"
                         type="checkbox"
@@ -61,12 +66,17 @@ function submit(): void {
                 </Link>
             </div>
 
-            <BaseButton :loading="form.processing" class="w-full">Sign in</BaseButton>
+            <BaseButton :loading="form.processing" class="w-full"
+                >Sign in</BaseButton
+            >
         </form>
 
         <p class="mt-6 text-center text-sm text-muted">
             Don't have an account?
-            <Link href="/register" class="font-medium text-primary hover:text-primary-strong">
+            <Link
+                href="/register"
+                class="font-medium text-primary hover:text-primary-strong"
+            >
                 Create one
             </Link>
         </p>
