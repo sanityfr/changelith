@@ -101,7 +101,7 @@
 | C2 | `CsvNormalizerService` (configurable: trim, empty vs null, numbers, dates) | Completed | C1 |
 | C3 | `ComparisonService` (identifier-keyed matching, O(n+m)) | Completed | C1, C2 |
 | C4 | `DifferenceClassifier` (added / removed / modified / unchanged + changed fields) | Completed | C3 |
-| C5 | `ComparisonExportService` (RFC-4180-safe CSV) | Not Started | C4 |
+| C5 | `ComparisonExportService` (RFC-4180-safe CSV) | Completed | C4 |
 | C6 | Edge cases: duplicate ids, empty ids, missing columns, column reorder, empty vs null, numeric formats, whitespace, date formats, ignored columns, malformed CSV, encodings | Not Started | C4 |
 | C7 | Normalization options are configurable and each option's effect is documented | Not Started | C2 |
 
@@ -167,6 +167,7 @@
 | Auth route/import refactor | `981cd1f` | `routes/auth.php` controller-group form; auth pages use `@/` alias imports |
 | Naming – DiffDeck → Changelith | `1067bbc` | Engine namespace, `APP_NAME`, docs and UI renamed; 49 tests green |
 | C3–C4 – Comparison engine | `9abdbcb` | `ComparisonService`, `DifferenceClassifier`, result value objects, `ComparisonException`, 17 new tests |
+| C5 – CSV export | `c1f5eda` | `ComparisonExportService` (RFC 4180), 7 new tests |
 
 ---
 
@@ -190,6 +191,18 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-29 — C5: CSV export (RFC 4180)
+
+- **Did:**
+  - Added `ComparisonExportService::export(ComparisonOutcome $outcome, string $identifierColumn): string`, writing through a `php://temp` buffer so nothing touches the filesystem.
+  - Report shape: one row per record — the identifier, `change_type` (the human-readable label, e.g. `Modified`), `changed_fields` (comma-joined), then an `{column} (old)` / `{column} (new)` pair for every compared column. A value missing on one side exports as an empty cell, so added and removed records stay readable rather than showing "null".
+  - Output follows RFC 4180: comma separator, double-quote quoting with embedded quotes doubled, **CRLF** record separators, and `escape: ''` to switch off PHP's non-standard backslash escaping.
+  - Added 7 tests (`tests/Unit/Services/ComparisonExportServiceTest.php`), including a round-trip that reads the export back with the same RFC settings and one that exports a real `ComparisonService` run.
+- **Decisions:** the export is built by `fputcsv` (not hand-rolled quoting) with the escape character disabled and an explicit CRLF `$eol`. `change_type` carries the enum's **label** rather than its raw value because the report is read by people. The service takes a `ComparisonOutcome`, so the same object serves both the immediate run and a re-export from stored results.
+- **Verification:** `php artisan test` → **73 passed, 221 assertions** · `vendor/bin/pint --test` clean (65 files) · `vendor/bin/phpstan analyse --memory-limit=1G` → no errors.
+- **Commit:** `c1f5eda`
+- **Next task:** C6 — edge cases (column reorder, ignored columns, malformed CSV reporting, encodings) then C7 — documenting each normalization option's effect.
 
 ### 2026-12-29 — C3–C4: Comparison engine (identifier-keyed matching + classification)
 
