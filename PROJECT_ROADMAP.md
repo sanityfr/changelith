@@ -56,8 +56,8 @@
 | P2 | Backend foundation (database, models, auth, storage, requests, policies) | In Progress |
 | P3 | CSV parsing & comparison engine (+ tests) | Completed |
 | P4 | Frontend foundation (layout, components, types, dashboard) | Completed |
-| P5 | Comparison workflow (upload → preview → configure → run → results → details) | Not Started |
-| P6 | Export & history (export, history, reopen, delete, secure files) | Not Started |
+| P5 | Comparison workflow (upload → preview → configure → run → results → details) | Completed |
+| P6 | Export & history (export, history, reopen, delete, secure files) | In Progress |
 | P7 | Quality & polish (responsive, states, tests, security, docs) | Not Started |
 | P8 | GitHub publication (README, screenshots, samples, demo plan) | Not Started |
 
@@ -74,24 +74,24 @@
 | A5 | Auth layout (separate, clean) | Completed | A1 |
 | A6 | Dashboard overview: total comparisons, total records analyzed, recent comparisons | Not Started | D1, P4 |
 | A7 | Dashboard empty state for new users + quick "New comparison" action | Not Started | A6 |
-| A8 | Per-user data isolation (own comparisons & files only) + policy + tests | Not Started | D1, D2 |
+| A8 | Per-user data isolation (own comparisons & files only) + policy + tests | Completed | D1, D2 |
 | A9 | Auth feature tests (screen access, login, lockout, logout, reset flow) | Completed | A2–A4 |
 
 #### B. Comparison Workflow (Wizard)
 
 | ID | Task | Status | Depends on |
 | --- | --- | --- | --- |
-| B1 | Step 1 – Upload (drag & drop + picker, filename/size, replace, backend CSV validation, size & row limits) | Not Started | P2 |
-| B2 | Step 1 – Validation messages (non-CSV, too large, unreadable) | Not Started | B1 |
-| B3 | Step 2 – File preview (headers, sample rows, row/col counts, name/size) | Not Started | C1 |
-| B4 | Step 2 – Structure warnings (missing / extra columns) | Not Started | B3 |
-| B5 | Step 3 – Configure (identifier column, compared columns, excluded columns, empty-value handling, review) | Not Started | B3 |
-| B6 | Step 3 – Identifier validation (duplicates + empty identifiers, with row numbers) | Not Started | C1 |
-| B7 | Step 4 – Run comparison (synchronous, honest loading state) | Not Started | C3 |
-| B8 | Step 5 – Summary cards (added / removed / modified / unchanged) | Not Started | B7 |
-| B9 | Step 5 – Results table (filter by category, search, paginated) | Not Started | B7 |
-| B10 | Step 6 – Record difference details (old vs. new, visual indicators, added/removed/unchanged views) | Not Started | B9 |
-| B11 | Step 7 – Export CSV report (id, category, changed fields, old/new values, correct escaping) | Not Started | C5 |
+| B1 | Step 1 – Upload (drag & drop + picker, filename/size, replace, backend CSV validation, size & row limits) | Completed | P2 |
+| B2 | Step 1 – Validation messages (non-CSV, too large, unreadable) | Completed | B1 |
+| B3 | Step 2 – File preview (headers, sample rows, row/col counts, name/size) | Completed | C1 |
+| B4 | Step 2 – Structure warnings (missing / extra columns) | Completed | B3 |
+| B5 | Step 3 – Configure (identifier column, compared columns, excluded columns, empty-value handling, review) | Completed | B3 |
+| B6 | Step 3 – Identifier validation (duplicates + empty identifiers, with row numbers) | Completed | C1 |
+| B7 | Step 4 – Run comparison (synchronous, honest loading state) | Completed | C3 |
+| B8 | Step 5 – Summary cards (added / removed / modified / unchanged) | Completed | B7 |
+| B9 | Step 5 – Results table (filter by category, search, paginated) | Completed | B7 |
+| B10 | Step 6 – Record difference details (old vs. new, visual indicators, added/removed/unchanged views) | Completed | B9 |
+| B11 | Step 7 – Export CSV report (id, category, changed fields, old/new values, correct escaping) | Completed | C5 |
 
 #### C. Comparison Engine (core)
 
@@ -113,7 +113,7 @@
 | D1 | `comparisons` migration + model (`user_id`, file names/paths, `identifier_column`, `comparison_options` JSON, `status`, totals) | Completed | P2 |
 | D2 | `comparison_results` migration + model (`comparison_id`, `record_key`, `change_type`, `old_values`/`new_values`/`changed_fields` JSON) | Completed | P2 |
 | D3 | Indexes + foreign keys + cascade delete behaviour | Completed | D1, D2 |
-| D4 | Chunked inserts for large result sets (avoid memory blowups) | Not Started | D2 |
+| D4 | Chunked inserts for large result sets (avoid memory blowups) | Completed | D2 |
 
 #### E. Frontend
 
@@ -123,7 +123,7 @@
 | E2 | `AppLayout` (sidebar + header + responsive mobile nav) | Completed | E1 |
 | E3 | `AuthLayout` | Completed | E1 |
 | E4 | UI primitives: `BaseButton`, `BaseInput`, `BaseModal`, `BaseBadge`, `BaseTable`, `EmptyState`, `LoadingState` | Completed | E1 |
-| E5 | Comparison components: `FileDropzone`, `FilePreview`, `ComparisonSummary`, `ComparisonTable`, `ChangeTypeBadge`, `RecordDifference`, `ComparisonFilters` | Not Started | E4 |
+| E5 | Comparison components: `FileDropzone`, `FilePreview`, `ComparisonSummaryCards`, `ComparisonResultsTable`, `ChangeTypeBadge`, `RecordDifference`, `ComparisonFilters` | Completed | E4 |
 | E6 | Pages: Dashboard, Comparisons (Index/Create/Configure/Processing/Show), Settings, Auth | In Progress | E2, A2–A4 |
 | E7 | TypeScript types: `comparison.ts`, `user.ts` (+ `index.ts` barrel) | Completed | — |
 | E8 | Responsive behaviour (cards instead of shrunken tables on mobile) | Not Started | E6 |
@@ -134,7 +134,7 @@
 | --- | --- | --- | --- |
 | F1 | Feature tests: CSV parsing (valid/empty/invalid/missing headers/malformed rows) | Not Started | C1, C6 |
 | F2 | Feature/Unit tests: comparison engine (added/removed/modified/unchanged/duplicates/missing ids/ignored columns/reordered columns/normalization) | Not Started | C4 |
-| F3 | Authorization tests (own vs. other user's comparisons; private files not public) | Not Started | A8 |
+| F3 | Authorization tests (own vs. other user's comparisons; private files not public) | In Progress | A8 |
 | F4 | Export tests (classifications, old/new values, escaping) | Not Started | C5 |
 | F5 | Security checks (upload validation, private storage, ownership) | Not Started | P7 |
 | F6 | Loading / error / empty states across the app | Not Started | E6 |
@@ -155,6 +155,8 @@
 | ADR-09 | Authentication is **hand-built** (Laravel session guard + Form Requests), not a starter kit | The blank Vue starter kit ships no auth; no Laravel 13-compatible kit was assumed; the code stays explicit and teachable | Accepted (2026-12-29) |
 | ADR-10 | Inertia page components must be built before a page can be rendered — the Inertia Vite plugin registers each page as a manifest entry | `app.blade.php` preloads `resources/js/pages/{component}.vue`; HTTP tests fail with "Unable to locate file in Vite manifest" until `npm run build` has run | Accepted (2026-12-29) |
 | ADR-11 | Login is rate limited to five failed attempts per email + IP | Slows brute-force attempts without locking accounts permanently | Accepted (2026-12-29) |
+| ADR-12 | The wizard stages both uploads on the private `local` disk under `drafts/{uuid}` and keeps only a pointer in the session; a `comparisons` row is created only when the run succeeds | An abandoned wizard leaves no orphaned database rows, and the staged files live on the same private disk as finished comparisons (ADR-05) | Accepted (2026-12-29) |
+| ADR-13 | Both the results screen and the CSV export rebuild a `ComparisonOutcome` from the stored `comparison_results` via `ComparisonOutcomeBuilder` | One code path serves a freshly-run comparison and one reopened later (or re-exported), so display and export can never disagree with what was persisted | Accepted (2026-12-29) |
 
 ### 2.4 Completed Phases & Commit References
 
@@ -171,6 +173,7 @@
 | C6 – Comparison edge cases | `b34c168` | `ComparisonEdgeCasesTest`, 10 new tests; no production change needed |
 | C7 – Normalization options documented | `12042f1` | Per-option effects and rule order documented on `NormalizationOptions`; no behaviour change |
 | P4 – Frontend foundation | `76a457a` | Types, UI primitives, `AppLayout`, dashboard; formatter for auth screens (`755aa46`) |
+| P5 – Comparison workflow | `62b25b7` | Upload → preview → configure → run → results → export; `ComparisonPolicy`, session-staged drafts; 113 tests green |
 
 ---
 
@@ -194,6 +197,22 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-29 — P5: Comparison workflow (B1–B11)
+
+- **Did:**
+  - **Step 1 – Upload (B1/B2):** `ComparisonUploadController` + `StoreComparisonUploadRequest` + `ValidCsvFile` stage both files on the private `local` disk under `drafts/{uuid}` (via `ComparisonDraftStore`, `ComparisonDraft`, `DraftFile`), enforcing CSV readability, the size limit and the row limit — each with its own message; a fresh upload replaces the previous draft and its files. `Create.vue` + `FileDropzone.vue` are the UI.
+  - **Step 2 – Preview (B3/B4):** `ComparisonPreviewService::build()` describes each file (headers, five sample rows, row/column counts, malformed-row count, detected encoding) and returns the columns shared by both files and those unique to each side. `FilePreview.vue` renders the tables and flags the unique columns.
+  - **Step 3 – Configure + identifier validation (B5/B6):** `ComparisonConfigureController::show()` renders `Configure.vue` (identifier select, per-column checkboxes with select-all/none, the four normalization toggles). `ValidIdentifierColumn` parses both files and rejects an identifier that is absent from either file or that has empty/duplicate values, naming the offending rows.
+  - **Step 4 – Run (B7):** `ComparisonRunner::run()` parses → compares → persists (results inserted in `INSERT_CHUNK = 500` batches, D4) → archives the staged files to `comparisons/{id}` → clears the session draft, all inside the request. `RunComparisonRequest` drives it; a `ComparisonException` (duplicate/empty identifier caught late) or a `CsvParseException` returns the user to the step with the error intact.
+  - **Steps 5–6 – Results & details (B8/B9/B10):** `ComparisonShowController` renders `Show.vue` — summary cards, a results table filtered by change type, searched by identifier and paginated at 25, with an expandable per-record old-vs-new view (`RecordDifference.vue`) that highlights the changed columns. Filtering/search/pagination use a partial Inertia reload (`only: ['results', 'filters']`).
+  - **Step 7 – Export (B11):** `ComparisonExportController` rebuilds a `ComparisonOutcome` from the stored results via `ComparisonOutcomeBuilder` (ADR-13) and streams the RFC 4180 CSV produced by `ComparisonExportService`.
+  - **Isolation (A8):** `ComparisonPolicy` (`view`/`delete`) enforces per-user ownership on the show and export routes.
+  - **Tests:** `ComparisonUploadTest`, `ComparisonConfigureTest`, `ComparisonRunTest`, `ComparisonShowTest` and `ComparisonDraftStoreTest`.
+- **Decisions:** ADR-12 — drafts are session-staged with no database row until the run succeeds. ADR-13 — display and export both rebuild the outcome from persisted results, so a reopened comparison behaves exactly like a fresh one. The identifier is validated up front as its own rule (`ValidIdentifierColumn`) so the failure names the rows instead of surfacing as a generic run error.
+- **Verification:** `php artisan test` → **113 passed, 436 assertions** · `npm run types:check` clean · `npm run check` clean (32 files) · `npm run build` succeeds · `vendor/bin/pint --test` clean (87 files) · `vendor/bin/phpstan analyse --memory-limit=1G` → no errors. The HTTP tests required `npm run build` first (ADR-10).
+- **Commit:** `62b25b7`
+- **Next task:** P6 — dashboard history (A6/A7), reopen, delete and secure-file handling; add the missing `Comparisons/Index` and `Comparisons/Processing` pages (E6).
 
 ### 2026-12-29 — P4: Frontend foundation
 

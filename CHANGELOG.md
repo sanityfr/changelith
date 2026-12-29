@@ -92,6 +92,30 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   exists in only one file, and case-sensitive header names. No production change
   was needed — the parser, normalizer and classifier already handle every case.
 - **Tracking documents.** `PROJECT_ROADMAP.md` and this changelog.
+- **Comparison workflow — upload (wizard step 1).** `ComparisonUploadController`
+  and `StoreComparisonUploadRequest` stage both CSV files on the private `local`
+  disk under `drafts/{uuid}`, keyed by a session pointer, and validate each one
+  (readable CSV, size limit, row limit) with its own message. Uploading again
+  replaces the previous draft. `Create.vue` and `FileDropzone.vue` are the UI.
+- **File preview (step 2).** `ComparisonPreviewService` describes each file —
+  headers, sample rows, row and column counts, malformed-row count and detected
+  encoding — and reports which columns the two files share and which are unique
+  to one side. `FilePreview.vue` renders the tables and flags the unique columns.
+- **Configure & run (steps 3–4).** `Configure.vue` lets the user pick the
+  identifier column, the compared columns and the normalization options.
+  `ValidIdentifierColumn` rejects an identifier that is missing from either file
+  or that has empty or duplicate values, naming the offending rows.
+  `ComparisonRunner` then parses, compares, stores the results in 500-row batches,
+  archives the staged files against the new comparison and clears the draft.
+- **Results & details (steps 5–6).** `Show.vue` shows the added / removed /
+  modified / unchanged summary cards and a results table that can be filtered by
+  change type, searched by identifier and paged; each record expands to an
+  old-versus-new view that highlights the changed columns.
+- **CSV report download (step 7).** `ComparisonExportController` rebuilds the
+  comparison from its stored results and streams the RFC 4180 export.
+- **`ComparisonPolicy`.** Viewing and deleting a comparison is restricted to the
+  user who owns it.
+- **Tests.** `tests/Feature/Comparisons/{ComparisonUploadTest,ComparisonConfigureTest,ComparisonRunTest,ComparisonShowTest,ComparisonDraftStoreTest}.php`.
 
 ### Changed
 - **App shell.** `AppLayout` — a sidebar + header layout with an off-canvas
@@ -123,6 +147,9 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 - Passwords are stored through the model's `hashed` cast — never in plain text.
 - Forgotten-password requests return the same error for unknown addresses as for
   throttled ones, so the screen cannot be used to discover registered emails.
+- Comparisons and their uploaded files are private to their owner: the results
+  and export routes pass through `ComparisonPolicy`, and every upload is
+  validated for type, size and row count before it is stored on the private disk.
 
 ---
 
