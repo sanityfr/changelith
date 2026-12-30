@@ -116,6 +116,17 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 - **`ComparisonPolicy`.** Viewing and deleting a comparison is restricted to the
   user who owns it.
 - **Tests.** `tests/Feature/Comparisons/{ComparisonUploadTest,ComparisonConfigureTest,ComparisonRunTest,ComparisonShowTest,ComparisonDraftStoreTest}.php`.
+- **Comparison history.** `Comparisons/Index` lists every comparison a user has
+  run, newest first and paginated, each row linking through to its stored
+  results and offering a delete action. Deleting a comparison removes its
+  archived uploads from the private disk and cascade-deletes its stored results.
+- **Dashboard overview.** The dashboard now totals how many comparisons a user
+  has run and how many records were analyzed, breaks the changes down into
+  added / removed / modified / unchanged across every comparison, and lists the
+  five most recent ones. New users see a friendly empty state with a quick
+  "New comparison" action.
+- **Tests.** `tests/Feature/DashboardTest.php` and
+  `tests/Feature/Comparisons/{ComparisonIndexTest,ComparisonDestroyTest}.php`.
 
 ### Changed
 - **App shell.** `AppLayout` — a sidebar + header layout with an off-canvas
@@ -126,6 +137,10 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   applied, so any comparison can be explained from its stored
   `comparison_options`.
 - The `User` model now has a `comparisons` relationship.
+- The **"All comparisons"** navigation item now links to the comparison history
+  instead of showing a disabled "Soon" placeholder.
+- One-shot feedback (such as "Comparison deleted.") is now shared from the server
+  and shown as a dismissible banner in `AppLayout`.
 - The database connection is now **MySQL** (`changelith`); `.env.example` was
   updated to match so a fresh checkout connects without guesswork.
 - The application name is now **Changelith** (`APP_NAME`, `.env.example`, and the
@@ -147,9 +162,11 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 - Passwords are stored through the model's `hashed` cast — never in plain text.
 - Forgotten-password requests return the same error for unknown addresses as for
   throttled ones, so the screen cannot be used to discover registered emails.
-- Comparisons and their uploaded files are private to their owner: the results
-  and export routes pass through `ComparisonPolicy`, and every upload is
+- Comparisons and their uploaded files are private to their owner: the results,
+  export and delete routes pass through `ComparisonPolicy`, and every upload is
   validated for type, size and row count before it is stored on the private disk.
+- Deleting a comparison is owner-only, and it removes the comparison's archived
+  files from the private disk as well as its stored results.
 
 ---
 

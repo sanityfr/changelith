@@ -57,7 +57,7 @@
 | P3 | CSV parsing & comparison engine (+ tests) | Completed |
 | P4 | Frontend foundation (layout, components, types, dashboard) | Completed |
 | P5 | Comparison workflow (upload → preview → configure → run → results → details) | Completed |
-| P6 | Export & history (export, history, reopen, delete, secure files) | In Progress |
+| P6 | Export & history (export, history, reopen, delete, secure files) | Completed |
 | P7 | Quality & polish (responsive, states, tests, security, docs) | Not Started |
 | P8 | GitHub publication (README, screenshots, samples, demo plan) | Not Started |
 
@@ -72,8 +72,8 @@
 | A3 | Login / logout (rate limiting, session regeneration) | Completed | A1 |
 | A4 | Forgot password / reset flow (broker, tokens, email) | Completed | A1 |
 | A5 | Auth layout (separate, clean) | Completed | A1 |
-| A6 | Dashboard overview: total comparisons, total records analyzed, recent comparisons | Not Started | D1, P4 |
-| A7 | Dashboard empty state for new users + quick "New comparison" action | Not Started | A6 |
+| A6 | Dashboard overview: total comparisons, total records analyzed, recent comparisons | Completed | D1, P4 |
+| A7 | Dashboard empty state for new users + quick "New comparison" action | Completed | A6 |
 | A8 | Per-user data isolation (own comparisons & files only) + policy + tests | Completed | D1, D2 |
 | A9 | Auth feature tests (screen access, login, lockout, logout, reset flow) | Completed | A2–A4 |
 
@@ -157,6 +157,7 @@
 | ADR-11 | Login is rate limited to five failed attempts per email + IP | Slows brute-force attempts without locking accounts permanently | Accepted (2026-12-29) |
 | ADR-12 | The wizard stages both uploads on the private `local` disk under `drafts/{uuid}` and keeps only a pointer in the session; a `comparisons` row is created only when the run succeeds | An abandoned wizard leaves no orphaned database rows, and the staged files live on the same private disk as finished comparisons (ADR-05) | Accepted (2026-12-29) |
 | ADR-13 | Both the results screen and the CSV export rebuild a `ComparisonOutcome` from the stored `comparison_results` via `ComparisonOutcomeBuilder` | One code path serves a freshly-run comparison and one reopened later (or re-exported), so display and export can never disagree with what was persisted | Accepted (2026-12-29) |
+| ADR-14 | The dashboard recent list and the history index share a single `Comparison::toListPayload()` shape, and the server flashes one-shot messages through a `flash` shared prop | Both list screens describe a comparison the same way, so they cannot drift; a single shared prop means any screen can show a post-action message without each controller repeating it | Accepted (2026-12-30) |
 
 ### 2.4 Completed Phases & Commit References
 
@@ -174,6 +175,7 @@
 | C7 – Normalization options documented | `12042f1` | Per-option effects and rule order documented on `NormalizationOptions`; no behaviour change |
 | P4 – Frontend foundation | `76a457a` | Types, UI primitives, `AppLayout`, dashboard; formatter for auth screens (`755aa46`) |
 | P5 – Comparison workflow | `62b25b7` | Upload → preview → configure → run → results → export; `ComparisonPolicy`, session-staged drafts; 113 tests green |
+| P6 – Export & history | `d61a298` | Dashboard overview (A6/A7), comparison history index, reopen, owner-only delete with file cleanup; 124 tests green |
 
 ---
 
@@ -197,6 +199,19 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-30 — P6: Export & history (A6/A7, history, reopen, delete, secure files)
+
+- **Did:**
+  - **Dashboard overview (A6/A7):** `DashboardController` returns the signed-in user's aggregate statistics — comparison count, total records analyzed, and the added / removed / modified / unchanged breakdown across every comparison (one `selectRaw` / `COALESCE` aggregate, not a row-per-comparison load) — plus their five most recent comparisons. `Dashboard.vue` shows two headline cards, the four change-type cards (`ComparisonSummaryCards`) and the recent list; a user with no comparisons gets an `EmptyState` with a quick "New comparison" action.
+  - **History index (E6, reopen):** `ComparisonIndexController` renders `Comparisons/Index.vue` — every comparison the user has run, newest first, paginated at 10, each row linking through to `Show.vue`, which rebuilds its outcome from the stored results (ADR-13). A new `ComparisonTable` component renders the list, and the dashboard's recent list reuses it.
+  - **Delete + secure files:** `ComparisonDestroyController` authorises with `Gate::authorize('delete', …)`, deletes the archived `comparisons/{id}` directory from the private `local` disk, then deletes the row (results cascade, D3), and redirects back to the history with a `success` flash.
+  - **Shell:** `AppLayout`'s "All comparisons" item became a real link; the server now shares `flash.success` (`HandleInertiaRequests`) and the layout renders it as a dismissible banner.
+  - **Tests:** `DashboardTest` (empty state, per-user aggregation isolation, five-most-recent cap), `ComparisonIndexTest` (ownership, ordering, pagination) and `ComparisonDestroyTest` (owner delete including results and archived files; non-owner forbidden).
+- **Decisions:** ADR-14 — one `Comparison::toListPayload()` shape shared by both list screens, and a single shared `flash` prop. The destroy path removes the archived uploads *before* deleting the row and relies on the database cascade for the results. Aggregation is a single query so the dashboard stays cheap as history grows.
+- **Verification:** `php artisan test` → **124 passed, 538 assertions** · `npm run types:check` clean · `npm run build` succeeds · `vendor/bin/pint --test` clean (93 files) · `vendor/bin/phpstan analyse --memory-limit=1G` → no errors · `npm run check` clean (34 files). The HTTP tests required `npm run build` first (ADR-10).
+- **Commit:** `d61a298`
+- **Next task:** P7 — quality & polish (responsive states E8, loading/error/empty states F6, remaining quality tests F1/F2/F4, security checks F5) and the last two E6 pages (`Comparisons/Processing`, `Settings`); then P8 — GitHub publication.
 
 ### 2026-12-29 — P5: Comparison workflow (B1–B11)
 
