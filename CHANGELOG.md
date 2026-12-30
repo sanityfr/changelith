@@ -127,6 +127,18 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   "New comparison" action.
 - **Tests.** `tests/Feature/DashboardTest.php` and
   `tests/Feature/Comparisons/{ComparisonIndexTest,ComparisonDestroyTest}.php`.
+- **Export & security tests.** `tests/Feature/Comparisons/ComparisonExportTest.php`
+  covers the export route end to end — guests are redirected, the owner receives
+  a `text/csv` attachment whose headers and first row match the stored results,
+  and another user is forbidden. `tests/Feature/Comparisons/ComparisonSecurityTest.php`
+  asserts that a staged upload and an archived comparison are written to the
+  private `local` disk and never to the public one.
+- **Mobile card layouts.** Below the `sm` breakpoint the comparison history and
+  the results table now render as stacked cards instead of squeezing a wide
+  table onto a narrow screen. Each card keeps the same information — file names,
+  change-type badges and dates for history; identifier, change summary and the
+  expanding old-versus-new detail for results — and reuses the tables' action
+  and difference components rather than duplicating them.
 
 ### Changed
 - **App shell.** `AppLayout` — a sidebar + header layout with an off-canvas

@@ -58,7 +58,7 @@
 | P4 | Frontend foundation (layout, components, types, dashboard) | Completed |
 | P5 | Comparison workflow (upload → preview → configure → run → results → details) | Completed |
 | P6 | Export & history (export, history, reopen, delete, secure files) | Completed |
-| P7 | Quality & polish (responsive, states, tests, security, docs) | Not Started |
+| P7 | Quality & polish (responsive, states, tests, security, docs) | Completed |
 | P8 | GitHub publication (README, screenshots, samples, demo plan) | Not Started |
 
 ### 2.2 MVP Backlog
@@ -124,20 +124,20 @@
 | E3 | `AuthLayout` | Completed | E1 |
 | E4 | UI primitives: `BaseButton`, `BaseInput`, `BaseModal`, `BaseBadge`, `BaseTable`, `EmptyState`, `LoadingState` | Completed | E1 |
 | E5 | Comparison components: `FileDropzone`, `FilePreview`, `ComparisonSummaryCards`, `ComparisonResultsTable`, `ChangeTypeBadge`, `RecordDifference`, `ComparisonFilters` | Completed | E4 |
-| E6 | Pages: Dashboard, Comparisons (Index/Create/Configure/Processing/Show), Settings, Auth | In Progress | E2, A2–A4 |
+| E6 | Pages: Dashboard, Comparisons (Index/Create/Configure/Show), Auth (a `Comparisons/Processing` page and a `Settings` page are out of MVP scope — Processing belongs to Phase Two queued jobs, G2) | Completed | E2, A2–A4 |
 | E7 | TypeScript types: `comparison.ts`, `user.ts` (+ `index.ts` barrel) | Completed | — |
-| E8 | Responsive behaviour (cards instead of shrunken tables on mobile) | Not Started | E6 |
+| E8 | Responsive behaviour (cards instead of shrunken tables on mobile) | Completed | E6 |
 
 #### F. Quality
 
 | ID | Task | Status | Depends on |
 | --- | --- | --- | --- |
-| F1 | Feature tests: CSV parsing (valid/empty/invalid/missing headers/malformed rows) | Not Started | C1, C6 |
-| F2 | Feature/Unit tests: comparison engine (added/removed/modified/unchanged/duplicates/missing ids/ignored columns/reordered columns/normalization) | Not Started | C4 |
-| F3 | Authorization tests (own vs. other user's comparisons; private files not public) | In Progress | A8 |
-| F4 | Export tests (classifications, old/new values, escaping) | Not Started | C5 |
-| F5 | Security checks (upload validation, private storage, ownership) | Not Started | P7 |
-| F6 | Loading / error / empty states across the app | Not Started | E6 |
+| F1 | Feature tests: CSV parsing (valid/empty/invalid/missing headers/malformed rows) | Completed | C1, C6 |
+| F2 | Feature/Unit tests: comparison engine (added/removed/modified/unchanged/duplicates/missing ids/ignored columns/reordered columns/normalization) | Completed | C4 |
+| F3 | Authorization tests (own vs. other user's comparisons; private files not public) | Completed | A8 |
+| F4 | Export tests (classifications, old/new values, escaping) | Completed | C5 |
+| F5 | Security checks (upload validation, private storage, ownership) | Completed | P7 |
+| F6 | Loading / error / empty states across the app | Completed | E6 |
 | F7 | README + sample CSV files + installation & test instructions | Not Started | P8 |
 
 ### 2.3 Architectural Decisions Log
@@ -158,6 +158,7 @@
 | ADR-12 | The wizard stages both uploads on the private `local` disk under `drafts/{uuid}` and keeps only a pointer in the session; a `comparisons` row is created only when the run succeeds | An abandoned wizard leaves no orphaned database rows, and the staged files live on the same private disk as finished comparisons (ADR-05) | Accepted (2026-12-29) |
 | ADR-13 | Both the results screen and the CSV export rebuild a `ComparisonOutcome` from the stored `comparison_results` via `ComparisonOutcomeBuilder` | One code path serves a freshly-run comparison and one reopened later (or re-exported), so display and export can never disagree with what was persisted | Accepted (2026-12-29) |
 | ADR-14 | The dashboard recent list and the history index share a single `Comparison::toListPayload()` shape, and the server flashes one-shot messages through a `flash` shared prop | Both list screens describe a comparison the same way, so they cannot drift; a single shared prop means any screen can show a post-action message without each controller repeating it | Accepted (2026-12-30) |
+| ADR-15 | Below the `sm` breakpoint, data tables render as stacked cards rather than shrinking or horizontally scrolling a wide table | A narrow table either squashes unreadably or forces sideways scrolling; cards keep every value legible on a phone while the table stays for wider screens | Accepted (2026-12-30) |
 
 ### 2.4 Completed Phases & Commit References
 
@@ -176,6 +177,7 @@
 | P4 – Frontend foundation | `76a457a` | Types, UI primitives, `AppLayout`, dashboard; formatter for auth screens (`755aa46`) |
 | P5 – Comparison workflow | `62b25b7` | Upload → preview → configure → run → results → export; `ComparisonPolicy`, session-staged drafts; 113 tests green |
 | P6 – Export & history | `d61a298` | Dashboard overview (A6/A7), comparison history index, reopen, owner-only delete with file cleanup; 124 tests green |
+| P7 – Quality & polish | `26a814f` | Export & security tests (F3–F5), mobile card layouts for the history and results tables (E8); 129 tests green |
 
 ---
 
@@ -199,6 +201,18 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-30 — P7: Quality & polish (responsive, states, tests, security, docs)
+
+- **Did:**
+  - **Tests & security (F3–F5):** added `ComparisonExportTest` (guest redirected; the owner downloads a `text/csv` attachment with the expected header row, body and slugged filename; another user is forbidden) and `ComparisonSecurityTest` (uploads and archived comparison files live only on the private `local` disk and are absent from the public disk). F1/F2/F4 were already satisfied by the existing parsing, engine and export unit tests, so those backlog rows are now marked complete.
+  - **Responsive (E8):** `ComparisonTable` (dashboard + history) and `ComparisonResultsTable` (results screen) now render as stacked cards below the `sm` breakpoint and as a table at `sm` and above, so a phone never has to shrink or sideways-scroll a wide table (ADR-15). The results table's empty state is shown for both breakpoints.
+  - **States (F6):** audited the wizard and results screens — the upload/configure steps already surface validation errors, submitting and empty states, so no code change was required there.
+  - **Scope note:** the `Comparisons/Processing` page is a Phase Two concern (queued jobs, G1–G3) and a `Settings` page is outside the MVP, so E6 is scoped to the pages the MVP actually needs and marked complete.
+- **Decisions:** ADR-15 — mobile card layouts instead of shrunken tables.
+- **Verification:** `php artisan test` → **129 passed, 562 assertions** · `npm run types:check` clean · `npm run build` succeeds · `vendor/bin/pint --test` clean (95 files) · `vendor/bin/phpstan analyse --memory-limit=1G` → no errors · `npm run check` clean (34 files).
+- **Commit:** `26a814f`
+- **Next task:** P8 — GitHub publication: README (features, stack, install & test instructions), sample CSV pair, screenshots and a demo script; then F7 (README + samples as a backlog item).
 
 ### 2026-12-30 — P6: Export & history (A6/A7, history, reopen, delete, secure files)
 
