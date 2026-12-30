@@ -10,11 +10,9 @@ defineProps<{
 
 type NavItem = {
     label: string;
-    href?: string;
+    href: string;
     /** Inertia component the link opens, used to mark the item active. */
-    component?: string;
-    /** No page exists yet, so the item is shown but not clickable. */
-    soon?: boolean;
+    component: string;
 };
 
 const navigation: NavItem[] = [
@@ -24,13 +22,22 @@ const navigation: NavItem[] = [
         href: '/comparisons/create',
         component: 'Comparisons/Create',
     },
-    { label: 'All comparisons', soon: true },
+    {
+        label: 'All comparisons',
+        href: '/comparisons',
+        component: 'Comparisons/Index',
+    },
 ];
 
 const page = usePage();
 const mobileNavOpen = ref(false);
+const flashDismissed = ref(false);
 
 const user = computed(() => page.props.auth.user);
+
+const flashSuccess = computed(() =>
+    flashDismissed.value ? null : page.props.flash.success,
+);
 
 const initials = computed(() =>
     (user.value?.name ?? '')
@@ -94,33 +101,19 @@ function logout(): void {
             </div>
 
             <nav class="flex-1 space-y-1 px-3 py-2" aria-label="Main">
-                <template v-for="item in navigation" :key="item.label">
-                    <Link
-                        v-if="item.href"
-                        :href="item.href"
-                        class="flex items-center rounded-lg px-3 py-2 text-sm font-medium transition"
-                        :class="
-                            page.component === item.component
-                                ? 'bg-primary-soft text-primary'
-                                : 'text-muted hover:bg-canvas hover:text-ink'
-                        "
-                    >
-                        {{ item.label }}
-                    </Link>
-
-                    <span
-                        v-else
-                        class="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-muted/60"
-                        aria-disabled="true"
-                    >
-                        {{ item.label }}
-                        <span
-                            class="rounded-full bg-canvas px-2 py-0.5 text-[10px] font-semibold tracking-wide text-muted uppercase"
-                        >
-                            Soon
-                        </span>
-                    </span>
-                </template>
+                <Link
+                    v-for="item in navigation"
+                    :key="item.label"
+                    :href="item.href"
+                    class="flex items-center rounded-lg px-3 py-2 text-sm font-medium transition"
+                    :class="
+                        page.component === item.component
+                            ? 'bg-primary-soft text-primary'
+                            : 'text-muted hover:bg-canvas hover:text-ink'
+                    "
+                >
+                    {{ item.label }}
+                </Link>
             </nav>
 
             <div class="border-t border-line p-3">
@@ -189,6 +182,21 @@ function logout(): void {
             </header>
 
             <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+                <div
+                    v-if="flashSuccess"
+                    class="mx-auto mb-6 flex max-w-5xl items-center justify-between gap-3 rounded-lg border border-added/20 bg-added/10 px-4 py-3 text-sm text-added"
+                    role="status"
+                >
+                    <span>{{ flashSuccess }}</span>
+                    <button
+                        type="button"
+                        class="text-xs font-medium text-added/70 transition hover:text-added"
+                        @click="flashDismissed = true"
+                    >
+                        Dismiss
+                    </button>
+                </div>
+
                 <slot />
             </main>
         </div>

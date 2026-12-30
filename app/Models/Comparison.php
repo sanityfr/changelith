@@ -79,4 +79,26 @@ class Comparison extends Model
     {
         return $this->hasMany(ComparisonResult::class);
     }
+
+    /**
+     * The fields the dashboard and the history list show for one comparison.
+     *
+     * @return array<string, mixed>
+     */
+    public function toListPayload(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'identifier_column' => $this->identifier_column,
+            'status' => $this->status,
+            'old_file_name' => $this->old_file_name,
+            'new_file_name' => $this->new_file_name,
+            'total_added' => $this->total_added,
+            'total_removed' => $this->total_removed,
+            'total_modified' => $this->total_modified,
+            'total_unchanged' => $this->total_unchanged,
+            'created_at' => $this->created_at?->toIso8601String(),
+        ];
+    }
 }

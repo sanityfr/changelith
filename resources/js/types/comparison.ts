@@ -96,3 +96,28 @@ export type Comparison = {
     created_at: string;
     updated_at: string;
 };
+
+/** One row in the dashboard's recent list or the comparison history. */
+export type ComparisonListItem = {
+    id: number;
+    name: string;
+    identifier_column: string;
+    status: ComparisonStatus;
+    old_file_name: string;
+    new_file_name: string;
+    total_added: number;
+    total_removed: number;
+    total_modified: number;
+    total_unchanged: number;
+    created_at: string | null;
+};
+
+/** The dashboard's aggregate counters across every comparison a user has run. */
+export type DashboardStats = {
+    comparisons: number;
+    records: number;
+    added: number;
+    removed: number;
+    modified: number;
+    unchanged: number;
+};

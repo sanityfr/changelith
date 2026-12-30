@@ -1,6 +1,11 @@
 import type { Directive } from 'vue';
 import type { Auth } from '@/types/auth';
 
+/** The one-shot messages the server flashes to the next page. */
+export type Flash = {
+    success: string | null;
+};
+
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
     interface ImportMetaEnv {
@@ -20,6 +25,7 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            flash: Flash;
             [key: string]: unknown;
         };
     }

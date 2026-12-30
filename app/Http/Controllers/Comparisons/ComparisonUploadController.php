@@ -15,7 +15,7 @@ class ComparisonUploadController extends Controller
     public function __construct(private readonly ComparisonDraftStore $drafts) {}
 
     /**
-     * Step 1 — upload the two CSV files to compare.
+     * Show the form to upload two CSV files to compare.
      */
     public function create(): Response
     {
