@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ComparisonStatus;
 use Database\Factories\ComparisonFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,8 +16,10 @@ use Illuminate\Support\Carbon;
  * @property int $user_id
  * @property string $name
  * @property string $identifier_column
- * @property string $status
+ * @property ComparisonStatus $status
+ * @property string|null $failure_reason
  * @property array<string, mixed> $comparison_options
+ * @property list<string>|null $compared_columns
  * @property string $old_file_name
  * @property string $old_file_path
  * @property string $new_file_name
@@ -33,7 +36,9 @@ use Illuminate\Support\Carbon;
     'name',
     'identifier_column',
     'status',
+    'failure_reason',
     'comparison_options',
+    'compared_columns',
     'old_file_name',
     'old_file_path',
     'new_file_name',
@@ -56,7 +61,9 @@ class Comparison extends Model
     protected function casts(): array
     {
         return [
+            'status' => ComparisonStatus::class,
             'comparison_options' => 'array',
+            'compared_columns' => 'array',
             'total_added' => 'integer',
             'total_removed' => 'integer',
             'total_modified' => 'integer',
@@ -91,7 +98,7 @@ class Comparison extends Model
             'id' => $this->id,
             'name' => $this->name,
             'identifier_column' => $this->identifier_column,
-            'status' => $this->status,
+            'status' => $this->status->value,
             'old_file_name' => $this->old_file_name,
             'new_file_name' => $this->new_file_name,
             'total_added' => $this->total_added,

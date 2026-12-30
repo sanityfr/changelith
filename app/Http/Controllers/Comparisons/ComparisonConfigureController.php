@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Comparisons;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Comparisons\RunComparisonRequest;
+use App\Jobs\RunComparison;
 use App\Services\Changelith\ComparisonDraft;
 use App\Services\Changelith\ComparisonDraftStore;
-use App\Services\Changelith\ComparisonException;
 use App\Services\Changelith\ComparisonPreviewService;
 use App\Services\Changelith\ComparisonRunner;
 use App\Services\Changelith\CsvParseException;
@@ -56,7 +56,11 @@ class ComparisonConfigureController extends Controller
     }
 
     /**
-     * Step 3 — run the comparison and store the result, then show it (B7).
+     * Step 3 — queue the comparison and go straight to its results (B7, G1).
+     *
+     * The identifier rules are enforced by {@see RunComparisonRequest} before
+     * this runs, so a misconfigured comparison is still rejected on the form;
+     * everything expensive happens in the worker instead.
      */
     public function store(RunComparisonRequest $request): RedirectResponse
     {
@@ -67,21 +71,16 @@ class ComparisonConfigureController extends Controller
         }
 
         $identifier = (string) $request->string('identifier_column');
-        $columns = $this->comparedColumns($request, $identifier);
 
-        try {
-            $comparison = $this->runner->run(
-                $draft,
-                $request->user(),
-                $identifier,
-                $columns,
-                NormalizationOptions::fromArray($request->input('options', [])),
-            );
-        } catch (ComparisonException $exception) {
-            // The identifier rule above should catch this first; if the files
-            // changed underneath us, surface it on the form instead of a 500.
-            return back()->withErrors(['identifier_column' => $exception->getMessage()]);
-        }
+        $comparison = $this->runner->start(
+            $draft,
+            $request->user(),
+            $identifier,
+            $this->comparedColumns($request, $identifier),
+            NormalizationOptions::fromArray($request->input('options', [])),
+        );
+
+        RunComparison::dispatch($comparison);
 
         return redirect()->route('comparisons.show', $comparison);
     }

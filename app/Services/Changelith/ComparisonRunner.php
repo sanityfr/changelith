@@ -2,72 +2,110 @@
 
 namespace App\Services\Changelith;
 
+use App\Enums\ComparisonStatus;
 use App\Models\Comparison;
 use App\Models\ComparisonResult;
 use App\Models\User;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Illuminate\Support\Str;
 
 /**
- * Runs a staged comparison and stores the result (B7).
+ * Turns a staged comparison into a stored one, in two halves (B7, G1).
+ *
+ * `start()` is the request half: it creates the `pending` comparison row and
+ * archives the uploads under it. `execute()` is the worker half: it parses the
+ * archived files, compares them, stores the results and marks the comparison
+ * completed. Splitting them is what lets the expensive work run on the queue.
  *
  * Parsing and matching already live in their own services; this class only
- * coordinates them — parse the two drafts, compare, write one `comparisons`
- * row plus its `comparison_results`, and archive the uploads into a permanent
- * folder. Results are inserted in chunks (D4) so a large comparison never has
- * to hold one INSERT statement per row.
+ * coordinates them. Results are inserted in chunks (D4) so a large comparison
+ * never has to hold one INSERT statement per row.
  */
 final class ComparisonRunner
 {
     /** How many result rows are inserted per statement. */
     private const INSERT_CHUNK = 500;
 
+    /** The disk the archived uploads live on (ADR-05). */
+    private const DISK = 'local';
+
     public function __construct(
         private readonly CsvParserService $parser,
         private readonly ComparisonService $comparison,
         private readonly ComparisonDraftStore $drafts,
+        private readonly FilesystemFactory $files,
     ) {}
 
     /**
-     * @param  list<string>  $columns  Columns to compare; an empty list compares none.
+     * Create the pending comparison for a staged draft and archive its uploads.
      *
-     * @throws ComparisonException when the identifier column is missing, or its values are empty or repeated.
+     * @param  list<string>  $columns  Columns to compare; an empty list compares none.
      */
-    public function run(
+    public function start(
         ComparisonDraft $draft,
         User $user,
         string $identifierColumn,
         array $columns,
         NormalizationOptions $options,
     ): Comparison {
-        $old = $this->parser->parse($this->drafts->absolutePath($draft->old));
-        $new = $this->parser->parse($this->drafts->absolutePath($draft->new));
-
-        $outcome = $this->comparison->compare($old, $new, $identifierColumn, $options, $columns);
-
         $comparison = $user->comparisons()->create([
             'name' => $this->name($draft),
             'identifier_column' => $identifierColumn,
-            'status' => 'completed',
+            'status' => ComparisonStatus::Pending,
             'comparison_options' => $options->toArray(),
+            'compared_columns' => $columns,
             'old_file_name' => $draft->old->name,
             'old_file_path' => '',
             'new_file_name' => $draft->new->name,
             'new_file_path' => '',
-            'total_added' => $outcome->summary->added,
-            'total_removed' => $outcome->summary->removed,
-            'total_modified' => $outcome->summary->modified,
-            'total_unchanged' => $outcome->summary->unchanged,
         ]);
 
         $paths = $this->drafts->archive($draft, "comparisons/{$comparison->id}");
         $comparison->update(['old_file_path' => $paths['old'], 'new_file_path' => $paths['new']]);
 
-        $this->storeResults($comparison, $outcome);
-
         // The uploads now live under the comparison; the draft is spent.
         $this->drafts->forget();
 
         return $comparison;
+    }
+
+    /**
+     * Run a started comparison and store its results (the queued half).
+     *
+     * @throws ComparisonException when the identifier column is missing, or its values are empty or repeated.
+     * @throws CsvParseException when either archived upload cannot be read.
+     */
+    public function execute(Comparison $comparison): void
+    {
+        $old = $this->parser->parse($this->path($comparison->old_file_path));
+        $new = $this->parser->parse($this->path($comparison->new_file_path));
+
+        $outcome = $this->comparison->compare(
+            $old,
+            $new,
+            $comparison->identifier_column,
+            NormalizationOptions::fromArray($comparison->comparison_options),
+            $comparison->compared_columns,
+        );
+
+        $this->storeResults($comparison, $outcome);
+
+        $comparison->update([
+            'status' => ComparisonStatus::Completed,
+            'failure_reason' => null,
+            'total_added' => $outcome->summary->added,
+            'total_removed' => $outcome->summary->removed,
+            'total_modified' => $outcome->summary->modified,
+            'total_unchanged' => $outcome->summary->unchanged,
+        ]);
+    }
+
+    /**
+     * Absolute path to an archived upload, for reading it back (the parser).
+     */
+    private function path(string $archivedPath): string
+    {
+        return $this->files->disk(self::DISK)->path($archivedPath);
     }
 
     private function name(ComparisonDraft $draft): string

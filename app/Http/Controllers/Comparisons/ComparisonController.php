@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Comparisons;
 
 use App\Enums\ChangeType;
+use App\Enums\ComparisonStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Comparison;
 use App\Models\ComparisonResult;
@@ -93,7 +94,8 @@ class ComparisonController extends Controller
                 'id' => $comparison->id,
                 'name' => $comparison->name,
                 'identifier_column' => $comparison->identifier_column,
-                'status' => $comparison->status,
+                'status' => $comparison->status->value,
+                'failure_reason' => $comparison->failure_reason,
                 'comparison_options' => $comparison->comparison_options,
                 'old_file_name' => $comparison->old_file_name,
                 'new_file_name' => $comparison->new_file_name,
@@ -135,6 +137,13 @@ class ComparisonController extends Controller
     public function export(Comparison $comparison): HttpResponse
     {
         Gate::authorize('view', $comparison);
+
+        // A queued comparison has nothing to export until its worker finishes.
+        abort_unless(
+            $comparison->status === ComparisonStatus::Completed,
+            409,
+            'This comparison has not finished yet.',
+        );
 
         $outcome = $this->builder->build($comparison);
         $csv = $this->exporter->export($outcome, $comparison->identifier_column);

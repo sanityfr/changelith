@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ComparisonStatus;
 use App\Models\Comparison;
 use App\Models\ComparisonResult;
 use App\Models\User;
@@ -52,4 +53,27 @@ test('another user cannot export the results', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('comparisons.export', $comparison))
         ->assertForbidden();
+});
+
+test('a comparison that has not finished cannot be exported', function () {
+    $user = User::factory()->create();
+    $comparison = Comparison::factory()->for($user)->create([
+        'status' => ComparisonStatus::Pending,
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('comparisons.export', $comparison))
+        ->assertStatus(409);
+});
+
+test('a failed comparison cannot be exported', function () {
+    $user = User::factory()->create();
+    $comparison = Comparison::factory()->for($user)->create([
+        'status' => ComparisonStatus::Failed,
+        'failure_reason' => 'The old file could not be read.',
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('comparisons.export', $comparison))
+        ->assertStatus(409);
 });

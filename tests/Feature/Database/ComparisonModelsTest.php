@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\ChangeType;
+use App\Enums\ComparisonStatus;
 use App\Models\Comparison;
 use App\Models\ComparisonResult;
 use App\Models\User;
@@ -12,6 +13,19 @@ test('a comparison belongs to a user', function () {
 
     expect($comparison->user->is($user))->toBeTrue()
         ->and($user->comparisons)->toHaveCount(1);
+});
+
+test('the lifecycle columns are cast and listed', function () {
+    $comparison = Comparison::factory()->create([
+        'status' => ComparisonStatus::Failed,
+        'failure_reason' => 'The old file could not be read.',
+        'compared_columns' => ['name', 'age'],
+    ])->fresh();
+
+    expect($comparison->status)->toBe(ComparisonStatus::Failed)
+        ->and($comparison->failure_reason)->toBe('The old file could not be read.')
+        ->and($comparison->compared_columns)->toBe(['name', 'age'])
+        ->and($comparison->toListPayload()['status'])->toBe('failed');
 });
 
 test('a comparison has many results and casts the change type', function () {

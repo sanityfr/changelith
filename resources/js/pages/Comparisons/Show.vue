@@ -4,16 +4,23 @@ import { computed } from 'vue';
 
 import ComparisonFilters from '@/components/comparison/ComparisonFilters.vue';
 import ComparisonResultsTable from '@/components/comparison/ComparisonResultsTable.vue';
+import ComparisonStatusBadge from '@/components/comparison/ComparisonStatusBadge.vue';
 import ComparisonSummaryCards from '@/components/comparison/ComparisonSummaryCards.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { ChangeType, ComparisonResultRow, Paginated } from '@/types';
+import type {
+    ChangeType,
+    ComparisonResultRow,
+    ComparisonStatus,
+    Paginated,
+} from '@/types';
 
 const props = defineProps<{
     comparison: {
         id: number;
         name: string;
         identifier_column: string;
-        status: string;
+        status: ComparisonStatus;
+        failure_reason: string | null;
         old_file_name: string;
         new_file_name: string;
         total_added: number;
@@ -31,6 +38,16 @@ const props = defineProps<{
 }>();
 
 const exportUrl = computed(() => `/comparisons/${props.comparison.id}/export`);
+
+/** Results, summary and export only mean anything once the worker has run. */
+const isCompleted = computed(() => props.comparison.status === 'completed');
+const isFailed = computed(() => props.comparison.status === 'failed');
+
+const statusMessage = computed(() =>
+    props.comparison.status === 'pending'
+        ? 'Your comparison is queued and will start shortly.'
+        : 'Your files are being compared now.',
+);
 
 const total = computed(
     () =>
@@ -52,6 +69,13 @@ const createdAt = computed(() =>
     props.comparison.created_at
         ? new Date(props.comparison.created_at).toLocaleString()
         : '—',
+);
+
+/** Record count and timestamp under the title; the count only exists once run. */
+const meta = computed(() =>
+    isCompleted.value
+        ? `${total.value.toLocaleString()} records · ${createdAt.value}`
+        : createdAt.value,
 );
 
 function visit(overrides: {
@@ -88,6 +112,11 @@ function visit(overrides: {
         only: ['results', 'filters'],
     });
 }
+
+/** Re-read the page so a queued comparison's new status shows up. */
+function refresh(): void {
+    router.reload({ only: ['comparison', 'columns', 'results'] });
+}
 </script>
 
 <template>
@@ -111,88 +140,170 @@ function visit(overrides: {
                         <span class="font-medium text-ink">
                             {{ comparison.identifier_column }}
                         </span>
-                        · {{ total.toLocaleString() }} records ·
-                        {{ createdAt }}
+                        · {{ meta }}
                     </p>
                 </div>
 
-                <a
-                    :href="exportUrl"
-                    class="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-canvas"
-                >
-                    <svg
-                        class="size-4 text-muted"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
+                <div class="flex items-center gap-2">
+                    <ComparisonStatusBadge :status="comparison.status" />
+
+                    <a
+                        v-if="isCompleted"
+                        :href="exportUrl"
+                        class="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-canvas"
                     >
-                        <path d="M12 4v12m0 0-4-4m4 4 4-4" />
-                        <path d="M4 20h16" />
-                    </svg>
-                    Export CSV
-                </a>
+                        <svg
+                            class="size-4 text-muted"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M12 4v12m0 0-4-4m4 4 4-4" />
+                            <path d="M4 20h16" />
+                        </svg>
+                        Export CSV
+                    </a>
+                </div>
             </div>
 
-            <ComparisonSummaryCards
-                :added="comparison.total_added"
-                :removed="comparison.total_removed"
-                :modified="comparison.total_modified"
-                :unchanged="comparison.total_unchanged"
-            />
-
-            <div class="space-y-4">
-                <ComparisonFilters
-                    :active="filters.change_type"
-                    :search="filters.search ?? ''"
-                    :counts="filterCounts"
-                    @select="(type) => visit({ change_type: type, page: 1 })"
-                    @search="(term) => visit({ search: term || null, page: 1 })"
-                />
-
-                <ComparisonResultsTable
-                    :results="results.data"
-                    :columns="columns"
-                />
-
-                <div
-                    v-if="results.last_page > 1"
-                    class="flex items-center justify-between text-sm"
+            <!--
+                A queued comparison has no results yet: the worker either has
+                not started (pending) or is comparing the files (processing).
+            -->
+            <div
+                v-if="!isCompleted && !isFailed"
+                class="flex flex-col items-center gap-3 rounded-xl border border-line bg-surface px-6 py-12 text-center"
+            >
+                <svg
+                    class="size-6 animate-spin text-primary"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
                 >
-                    <p class="text-muted">
-                        Showing {{ results.from }}–{{ results.to }} of
-                        {{ results.total.toLocaleString() }}
-                    </p>
+                    <circle
+                        cx="12"
+                        cy="12"
+                        r="9"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        class="opacity-20"
+                    />
+                    <path
+                        d="M21 12a9 9 0 0 0-9-9"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                    />
+                </svg>
 
-                    <div class="flex items-center gap-2">
-                        <button
-                            type="button"
-                            class="rounded-lg border border-line bg-surface px-3 py-1.5 font-medium text-ink transition hover:bg-canvas disabled:opacity-50"
-                            :disabled="results.current_page <= 1"
-                            @click="visit({ page: results.current_page - 1 })"
-                        >
-                            Previous
-                        </button>
-                        <span class="text-muted">
-                            Page {{ results.current_page }} of
-                            {{ results.last_page }}
-                        </span>
-                        <button
-                            type="button"
-                            class="rounded-lg border border-line bg-surface px-3 py-1.5 font-medium text-ink transition hover:bg-canvas disabled:opacity-50"
-                            :disabled="
-                                results.current_page >= results.last_page
-                            "
-                            @click="visit({ page: results.current_page + 1 })"
-                        >
-                            Next
-                        </button>
+                <div>
+                    <p class="text-sm font-medium text-ink">
+                        Comparison in progress
+                    </p>
+                    <p class="mt-1 text-sm text-muted">{{ statusMessage }}</p>
+                </div>
+
+                <button
+                    type="button"
+                    class="rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink transition hover:bg-canvas"
+                    @click="refresh"
+                >
+                    Refresh
+                </button>
+            </div>
+
+            <!-- The worker gave up; show why rather than an empty results table. -->
+            <div
+                v-else-if="isFailed"
+                class="rounded-xl border border-removed/30 bg-removed/5 px-6 py-8"
+            >
+                <p class="text-sm font-semibold text-removed">
+                    This comparison could not be completed
+                </p>
+                <p class="mt-2 text-sm text-muted">
+                    {{
+                        comparison.failure_reason ??
+                        'Something went wrong while comparing the files.'
+                    }}
+                </p>
+                <Link
+                    href="/comparisons/create"
+                    class="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-strong"
+                >
+                    Start a new comparison
+                </Link>
+            </div>
+
+            <template v-else>
+                <ComparisonSummaryCards
+                    :added="comparison.total_added"
+                    :removed="comparison.total_removed"
+                    :modified="comparison.total_modified"
+                    :unchanged="comparison.total_unchanged"
+                />
+
+                <div class="space-y-4">
+                    <ComparisonFilters
+                        :active="filters.change_type"
+                        :search="filters.search ?? ''"
+                        :counts="filterCounts"
+                        @select="
+                            (type) => visit({ change_type: type, page: 1 })
+                        "
+                        @search="
+                            (term) => visit({ search: term || null, page: 1 })
+                        "
+                    />
+
+                    <ComparisonResultsTable
+                        :results="results.data"
+                        :columns="columns"
+                    />
+
+                    <div
+                        v-if="results.last_page > 1"
+                        class="flex items-center justify-between text-sm"
+                    >
+                        <p class="text-muted">
+                            Showing {{ results.from }}–{{ results.to }} of
+                            {{ results.total.toLocaleString() }}
+                        </p>
+
+                        <div class="flex items-center gap-2">
+                            <button
+                                type="button"
+                                class="rounded-lg border border-line bg-surface px-3 py-1.5 font-medium text-ink transition hover:bg-canvas disabled:opacity-50"
+                                :disabled="results.current_page <= 1"
+                                @click="
+                                    visit({ page: results.current_page - 1 })
+                                "
+                            >
+                                Previous
+                            </button>
+                            <span class="text-muted">
+                                Page {{ results.current_page }} of
+                                {{ results.last_page }}
+                            </span>
+                            <button
+                                type="button"
+                                class="rounded-lg border border-line bg-surface px-3 py-1.5 font-medium text-ink transition hover:bg-canvas disabled:opacity-50"
+                                :disabled="
+                                    results.current_page >= results.last_page
+                                "
+                                @click="
+                                    visit({ page: results.current_page + 1 })
+                                "
+                            >
+                                Next
+                            </button>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </template>
         </div>
     </AppLayout>
 </template>

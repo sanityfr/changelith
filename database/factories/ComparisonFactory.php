@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\ComparisonStatus;
 use App\Models\Comparison;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -24,7 +25,7 @@ class ComparisonFactory extends Factory
             'user_id' => User::factory(),
             'name' => $name,
             'identifier_column' => 'id',
-            'status' => 'completed',
+            'status' => ComparisonStatus::Completed,
             'comparison_options' => [],
             'old_file_name' => "{$name}-old.csv",
             'old_file_path' => 'comparisons/'.fake()->uuid().'-old.csv',

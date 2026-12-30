@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ComparisonStatus;
 use App\Models\Comparison;
 use App\Models\ComparisonResult;
 use App\Models\User;
@@ -46,6 +47,40 @@ test('another user cannot view the results', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('comparisons.show', $comparison))
         ->assertForbidden();
+});
+
+test('a queued comparison is shown with its status and no results', function () {
+    $user = User::factory()->create();
+    $comparison = Comparison::factory()->for($user)->create([
+        'status' => ComparisonStatus::Pending,
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('comparisons.show', $comparison))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Comparisons/Show')
+            ->where('comparison.status', 'pending')
+            ->where('comparison.failure_reason', null)
+            ->has('results.data', 0)
+        );
+});
+
+test('a failed comparison is shown with the reason it failed', function () {
+    $user = User::factory()->create();
+    $comparison = Comparison::factory()->for($user)->create([
+        'status' => ComparisonStatus::Failed,
+        'failure_reason' => 'The old file could not be read.',
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('comparisons.show', $comparison))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Comparisons/Show')
+            ->where('comparison.status', 'failed')
+            ->where('comparison.failure_reason', 'The old file could not be read.')
+        );
 });
 
 test('results can be filtered by change type', function () {

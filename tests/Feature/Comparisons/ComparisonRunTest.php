@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ComparisonStatus;
 use App\Models\Comparison;
 use App\Models\User;
 use App\Services\Changelith\ComparisonDraftStore;
@@ -40,7 +41,7 @@ test('running a comparison stores the results, archives the files and shows them
     $comparison = Comparison::sole();
 
     expect($comparison->user_id)->toBe($user->id)
-        ->and($comparison->status)->toBe('completed')
+        ->and($comparison->status)->toBe(ComparisonStatus::Completed)
         ->and($comparison->identifier_column)->toBe('id')
         ->and($comparison->total_modified)->toBe(1)
         ->and($comparison->total_removed)->toBe(1)
