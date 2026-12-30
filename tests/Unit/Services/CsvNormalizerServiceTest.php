@@ -39,6 +39,18 @@ test('it normalizes numbers when enabled', function () {
         ->and(normalizeCell('-0.0', $options))->toBe('0');
 });
 
+test('it reads currencies, grouping and accounting negatives when normalizing numbers', function () {
+    $options = new NormalizationOptions(normalizeNumbers: true);
+
+    expect(normalizeCell('$1,000', $options))->toBe('1000')
+        ->and(normalizeCell('€1.234,50', $options))->toBe('1234.5')
+        ->and(normalizeCell('1.234,50', $options))->toBe('1234.5')
+        ->and(normalizeCell('1234,50', $options))->toBe('1234.5')
+        ->and(normalizeCell('(500)', $options))->toBe('-500')
+        ->and(normalizeCell('(1,234.50)', $options))->toBe('-1234.5')
+        ->and(normalizeCell('£12', $options))->toBe('12');
+});
+
 test('it leaves non-numeric values alone when number normalization is enabled', function () {
     $options = new NormalizationOptions(normalizeNumbers: true);
 
@@ -53,6 +65,16 @@ test('it normalizes dates when enabled', function () {
         ->and(normalizeCell('01/02/2024', $options))->toBe('2024-02-01')
         ->and(normalizeCell('02/01/2024', $options))->toBe('2024-01-02')
         ->and(normalizeCell('02-01-2024', $options))->toBe('2024-01-02');
+});
+
+test('it reads dotted dates, two-digit years and timestamps when normalizing dates', function () {
+    $options = new NormalizationOptions(normalizeDates: true);
+
+    expect(normalizeCell('2024.01.02', $options))->toBe('2024-01-02')
+        ->and(normalizeCell('02.01.2024', $options))->toBe('2024-01-02')
+        ->and(normalizeCell('02/01/24', $options))->toBe('2024-01-02')
+        ->and(normalizeCell('2024-01-02 13:45:00', $options))->toBe('2024-01-02')
+        ->and(normalizeCell('2024-01-02T13:45:00Z', $options))->toBe('2024-01-02');
 });
 
 test('it leaves non-date values alone when date normalization is enabled', function () {

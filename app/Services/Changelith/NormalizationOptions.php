@@ -14,8 +14,8 @@ namespace App\Services\Changelith;
  * | --- | --- | --- |
  * | `trimWhitespace` | `true` | Removes leading/trailing whitespace before any other rule, so `"  Alice  "` equals `"Alice"` and a whitespace-only cell becomes `""`. |
  * | `emptyAsNull` | `true` | Treats an empty string (after trimming) as a missing value, so a blank cell equals an absent one. Turn it off to keep `""` distinct from `null`. |
- * | `normalizeNumbers` | `false` | Rewrites recognised numbers to a canonical form — thousands separators removed, insignificant zeros dropped — so `"1,000"`, `1000` and `1.0` are equal. Values that are not numbers are returned unchanged. |
- * | `normalizeDates` | `false` | Rewrites date-like values (groups separated by `-`, `/` or `.`) to ISO `Y-m-d`, so `2024-01-02`, `02/01/2024` and `2024/01/02` are equal. Day-first is tried before month-first; non-dates and impossible dates are returned unchanged. |
+ * | `normalizeNumbers` | `false` | Rewrites recognised numbers to a canonical form — a leading/trailing currency symbol removed, thousands separators dropped, insignificant zeros trimmed, an accounting `(1,234.50)` read as negative — so `"$1,000"`, `1,000`, `1000` and `1.0` are equal and `1.234,50` equals `1234.5`. Values that are not numbers are returned unchanged. |
+ * | `normalizeDates` | `false` | Rewrites date-like values (groups separated by `-`, `/` or `.`) to ISO `Y-m-d`, so `2024-01-02`, `02/01/2024`, `2024.01.02` and `02/01/24` are equal. A timestamp is reduced to the day it falls on, so `2024-01-02 13:45` equals `2024-01-02`. Day-first is tried before month-first; non-dates and impossible dates are returned unchanged. |
  *
  * These are persisted (as JSON) inside `comparisons.comparison_options` so a
  * stored comparison can always be explained or repeated. See {@see CsvNormalizerService}
@@ -28,9 +28,9 @@ final readonly class NormalizationOptions
         public bool $trimWhitespace = true,
         /** Treat an empty string (after trimming) as equivalent to a missing value (null). */
         public bool $emptyAsNull = true,
-        /** Compare numbers by value: `1,000`, `1000` and `1.0` are equal. */
+        /** Compare numbers by value: `$1,000`, `1,000`, `1000` and `1.0` are equal. */
         public bool $normalizeNumbers = false,
-        /** Compare dates by day: `2024-01-02`, `02/01/2024` and `2024/01/02` are equal. */
+        /** Compare dates by day: `2024-01-02`, `02/01/2024`, `2024.01.02` and `02/01/24` are equal. */
         public bool $normalizeDates = false,
     ) {}
 
