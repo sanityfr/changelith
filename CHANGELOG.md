@@ -164,6 +164,13 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   instead of showing a disabled "Soon" placeholder.
 - One-shot feedback (such as "Comparison deleted.") is now shared from the server
   and shown as a dismissible banner in `AppLayout`.
+- **Comparison controllers consolidated.** The comparison history, results, delete
+  and export actions moved out of four single-purpose controllers
+  (`ComparisonIndexController`, `ComparisonShowController`,
+  `ComparisonDestroyController`, `ComparisonExportController`) into a single
+  `ComparisonController`. Route names and behaviour are unchanged; the
+  upload → configure → run wizard keeps its own controllers because it is a
+  separate, stateful flow. See ADR-16 in the roadmap.
 - The database connection is now **MySQL** (`changelith`); `.env.example` was
   updated to match so a fresh checkout connects without guesswork.
 - The application name is now **Changelith** (`APP_NAME`, `.env.example`, and the

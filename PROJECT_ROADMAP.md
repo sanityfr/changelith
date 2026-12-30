@@ -159,6 +159,7 @@
 | ADR-13 | Both the results screen and the CSV export rebuild a `ComparisonOutcome` from the stored `comparison_results` via `ComparisonOutcomeBuilder` | One code path serves a freshly-run comparison and one reopened later (or re-exported), so display and export can never disagree with what was persisted | Accepted (2026-12-29) |
 | ADR-14 | The dashboard recent list and the history index share a single `Comparison::toListPayload()` shape, and the server flashes one-shot messages through a `flash` shared prop | Both list screens describe a comparison the same way, so they cannot drift; a single shared prop means any screen can show a post-action message without each controller repeating it | Accepted (2026-12-30) |
 | ADR-15 | Below the `sm` breakpoint, data tables render as stacked cards rather than shrinking or horizontally scrolling a wide table | A narrow table either squashes unreadably or forces sideways scrolling; cards keep every value legible on a phone while the table stays for wider screens | Accepted (2026-12-30) |
+| ADR-16 | The stored-comparison screens (history, results, delete, export) share one `ComparisonController`; the upload/configure/run wizard keeps its own controllers | `index`/`show`/`destroy`/`export` all act on an existing `Comparison` and share the outcome-builder and export service, so one controller removes repetition; the wizard is a separate, stateful flow with different collaborators (draft store, preview, runner) and un-resourceful actions | Accepted (2026-12-30) |
 
 ### 2.4 Completed Phases & Commit References
 
@@ -179,6 +180,7 @@
 | P6 – Export & history | `d61a298` | Dashboard overview (A6/A7), comparison history index, reopen, owner-only delete with file cleanup; 124 tests green |
 | P7 – Quality & polish | `26a814f` | Export & security tests (F3–F5), mobile card layouts for the history and results tables (E8); 129 tests green |
 | P8 – GitHub publication | `9b66c35` | README (features, stack, install & test, demo), `samples/` CSV pair, MIT `LICENSE`; demo verified to yield 1 added / 1 removed / 1 modified / 3 unchanged |
+| Controller consolidation (ADR-16) | `b01a942` | `ComparisonIndex`/`Show`/`Destroy`/`Export` controllers merged into one `ComparisonController`; routes, policies and behaviour unchanged; 129 tests green |
 
 ---
 
@@ -202,6 +204,14 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-30 — Refactor: one `ComparisonController` for the stored-comparison screens
+
+- **Did:** merged `ComparisonIndexController`, `ComparisonShowController`, `ComparisonDestroyController` and `ComparisonExportController` into a single `app/Http/Controllers/Comparisons/ComparisonController.php` with `index`, `show`, `destroy` and `export`. `routes/web.php` now uses a `Route::controller(ComparisonController::class)->group(...)` block. Route names, the `Gate::authorize('view'|'delete')` checks, pagination (10 / 25), the change-type + search filters and the streamed CSV response are all unchanged. The upload/configure/run wizard keeps its own controllers.
+- **Decisions:** ADR-16. The wizard stays separate — it is a stateful flow with different collaborators — while the four consolidated actions all act on an existing `Comparison` and share `ComparisonOutcomeBuilder` + `ComparisonExportService`. In the merged class `Inertia\Response` and `Illuminate\Http\Response` are aliased so the page and CSV actions can coexist.
+- **Verification:** `php artisan test` → **129 passed (562 assertions)** · `vendor/bin/pint` clean (92 files) · `vendor/bin/phpstan analyse` no errors. No front-end change, so `npm run check` / build were not re-run.
+- **Commit:** `b01a942`
+- **Next task:** unchanged — the MVP is complete; Phase Two (§3) when required.
 
 ### 2026-12-30 — P8: GitHub publication (README, samples, demo plan)
 
