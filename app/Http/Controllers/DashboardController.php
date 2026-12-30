@@ -10,10 +10,6 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    /**
-     * The signed-in user's overview: how much they have compared, and their
-     * most recent comparisons (A6) — or an empty state if they have none (A7).
-     */
     public function __invoke(Request $request): Response
     {
         /** @var User $user */
