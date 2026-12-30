@@ -254,10 +254,37 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   section covers the production build, `migrate --force` and the two long-running
   pieces the app needs: a supervised `queue:work` process (comparisons run on the
   queue) and the `schedule:run` cron entry that prunes abandoned drafts. It also
-  records that route caching is skipped because the `/` route is a closure, and
-  that uploads stay on the private disk.
+  records that uploads stay on the private disk.
+- **A public marketing site.** `MarketingController` serves `/` for guests,
+  rendering `Marketing/Home` inside a new `MarketingLayout`: a sticky top nav, a
+  hero with a product preview, how-it-works steps, a feature grid, the four
+  change types, a privacy panel, an FAQ and closing calls to action. A signed-in
+  visitor is redirected to the dashboard instead of seeing the pitch.
+- **`AppPreview` component.** A markup-only mock of a finished comparison —
+  window chrome, summary chips and a result table — shown on the landing page.
+  Drawing it in markup rather than shipping a screenshot means it cannot drift
+  from the shipped UI.
+- **Tests.** `tests/Feature/ExampleTest.php` proves guests get the landing page
+  (`Marketing/Home`) and an authenticated visitor hitting `/` is redirected to
+  the dashboard.
 
 ### Changed
+- **The authenticated app shell was modernized.** `AppLayout` now has a wider
+  sidebar whose logo links to the dashboard, navigation items with inline-SVG
+  icons, and a sidebar footer that opens a user menu (name, email and a log-out
+  action, closed by clicking outside). The header is sticky and blurred, carries
+  a primary **New comparison** button, and flash messages render as rounded
+  toasts with a matching icon.
+- **The dashboard was rebuilt.** It opens with a greeting and two calls to
+  action, followed by four KPI cards (comparisons run, records compared, changes
+  detected, records unchanged), a change-type breakdown bar with a legend and a
+  match-rate figure, and a richer empty state. The recent-comparisons table is
+  unchanged.
+- **The home route is now a controller, not a closure.** Guests see the marketing
+  page; a signed-in visitor is redirected to the dashboard (it previously
+  redirected everyone to the login screen). With no closure left in
+  `routes/web.php`, `php artisan route:cache` now works, and the README's
+  deployment step caches routes alongside configuration and views.
 - **The in-progress panel now shows real progress (Phase Two, G3).** Where it
   previously showed only a status message and a Refresh button, the results
   screen now shows the current step with a row count and a progress bar while a
@@ -308,6 +335,10 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 - `CHANGELOG.md` and `PROJECT_ROADMAP.md` are excluded from the project
   formatter (`vite.config.ts`), so the hand-maintained tracking docs are never
   reflowed.
+
+### Removed
+- `resources/js/pages/Welcome.vue` — the unrouted Laravel starter page, deleted
+  now that the public `/` route renders the marketing site.
 
 ### Security
 - Login is rate limited to five failed attempts per email + IP combination.

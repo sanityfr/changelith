@@ -168,6 +168,7 @@
 | ADR-22 | Temporary-file cleanup removes only *abandoned* uploads: the daily `changelith:prune-drafts` command deletes `drafts/{uuid}` folders untouched for longer than `changelith.draft_retention_days` (default `7`, `CHANGELITH_DRAFT_RETENTION_DAYS`), taking each folder's last-modified time as its age. Finished comparisons keep their archived uploads; only folders a wizard never turned into a run are removed | Abandoned wizard drafts are the only files that accumulate without an owner — a run moves its files into the comparison's own folder, and deleting a comparison already removes theirs. Basing the age on the folder's mtime avoids adding a database column for data that has no row, and matches "untouched for N days". A multi-day default outlives any plausible session, so a draft still in use is never removed | Accepted (2026-12-31) |
 | ADR-23 | A comparison can be handed off with a **read-only public link**: a nullable, unique `share_token` on the row, minted by the owner and revocable at any time. A public `/share/{token}` route (registered *outside* the `auth` group) resolves the token to the same summary, filters, paginated results and CSV export the owner sees, and an unknown or revoked token is a `404`; only the owner may create or revoke the link, and only a `completed` run can be shared. The shared payload is built by `ComparisonPresenter`, which both screens use | The owner may need to show results to someone without an account, but comparisons are otherwise private (ADR-05, A8). An unguessable token grants read-only access to exactly one comparison and nothing more, and can be withdrawn without deleting anything. Reusing one payload keeps the owner's view and the public view from drifting, and no new dependency is added (ADR-02). No expiry: the owner revokes instead, which keeps the schema to one column | Accepted (2026-12-31) |
 | ADR-24 | The public share routes (G6) are **rate limited at 60 requests a minute per IP** (`throttle:60,1`), and the results page and the CSV download share one bucket. Nothing else changed: the owner's screens stay behind `auth`, and login keeps its own five-attempt limiter from `LoginRequest` | The share link is the app's only unauthenticated read surface, and its export rebuilds a whole CSV per request, so it is the one place an anonymous caller can consume real work. 60 a minute is far above what reading or paging through a comparison needs — even with the download sharing the bucket — while still bounding abuse. Keeping the value on the route group puts it next to the routes it protects; no other route needed a new limit | Accepted (2026-12-31) |
+| ADR-25 | The public marketing site and the authenticated app are built from **one design system**: `MarketingLayout` and the modernized `AppLayout` both use the existing `@theme` tokens (ADR-06) and the same gradient logo, and the landing page's product preview is drawn in markup (`AppPreview`) rather than shipped as an image. The `/` route becomes `MarketingController` — it pitches guests and redirects a signed-in visitor to the dashboard — and, being a controller rather than a closure, it lets `php artisan route:cache` run | One product must not read as two, so binding both surfaces to the same palette makes them agree by construction rather than by review. A markup preview cannot drift from the shipped UI the way a screenshot can (the README already prefers real captures to mock-ups). Turning `/` into a controller is what finally allows route caching — an operational win at no behavioural cost | Accepted (2026-12-31) |
 
 ### 2.4 Completed Phases & Commit References
 
@@ -196,6 +197,7 @@
 | G5 – Scheduled draft cleanup (ADR-22) | `a87fc42` | `changelith:prune-drafts` command + `ComparisonDraftStore::pruneAbandoned()`, the `changelith.draft_retention_days` config (`CHANGELITH_DRAFT_RETENTION_DAYS`, default 7), scheduled daily; removes only abandoned `drafts/{uuid}` folders, never a finished comparison's archived uploads; 161 tests green |
 | G6 – Shareable read-only links (ADR-23) | `01843a4` | a nullable, unique `share_token` on `comparisons`; owner-only `share`/`unshare` actions and a `ComparisonPolicy::share` ability (only a `completed` run can be shared); a public, unauthenticated `/share/{token}` results page and CSV download that `404`s on an unknown or revoked token; the shared summary/columns/results payload extracted into `ComparisonPresenter` so the owner and public screens cannot drift; a share panel on the results screen and a standalone `Comparisons/Shared` page; 14 new tests, 175 green |
 | H1–H2 – Hardening & ops pass (ADR-24) | `1145284` | `throttle:60,1` on the public share route group (page and CSV download share one bucket), with a rate-limit test; README gains a `## Deployment` section (build, migrate, cache, supervised `queue:work`, `schedule:run` cron, private-uploads note); 176 tests green |
+| U1–U2 – Public marketing site & modernized dashboard (ADR-25) | `7ccea80` | `MarketingController` serves a public landing page at `/` (`MarketingLayout` + `Marketing/Home` + a markup-only `AppPreview`); `AppLayout` rebuilt with icon nav, a user-menu popover and a sticky blurred header; `Dashboard` rebuilt with a greeting, four KPI cards and a change-type breakdown; `Welcome.vue` removed; `/` is now a closure-free controller, so `route:cache` works; 176 tests green |
 
 ---
 
@@ -225,11 +227,36 @@ Verified gaps found after Phase Two closed — security and operability only, no
 
 > Both items are self-contained and change nothing a user otherwise sees: H1 adds `throttle:60,1` to the share route group, H2 only documents the deployment steps in the README's new `## Deployment` section. With them complete, no backlog item remains.
 
+### 3.2 Presentation & User Experience
+
+A presentation pass over the two surfaces a visitor and a signed-in user meet first, requested by the maintainer.
+
+| ID | Item | Purpose | ADR | Status |
+| --- | --- | --- | --- | --- |
+| U1 | Public marketing site | Give the product a public face: a landing page that explains what Changelith does before anyone signs up | ADR-25 | Completed (`7ccea80`) |
+| U2 | Modernized dashboard & app shell | Bring the authenticated surfaces up to the same standard as the engine, on the existing design tokens | ADR-25 | Completed (`7ccea80`) |
+
+> Both draw on one design system (ADR-25), so the public pitch and the product itself read as one thing. Neither changes the engine, the schema or any behaviour behind `auth`. With them complete, no backlog item remains.
+
 ---
 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-31 — U1–U2: Public marketing site & modernized dashboard (ADR-25)
+
+- **Why:** the product had no public face — `/` sent every visitor straight to the login screen — and the authenticated shell (a sidebar, a header and a bare empty state) lagged behind the quality of the engine underneath it. The maintainer asked for a public marketing site and a modernized dashboard, working on presentation and UX rather than the engine.
+- **Did:**
+  - **Public marketing site (U1, ADR-25):** a new `MarketingController` serves `/` to guests and renders `Marketing/Home` inside a new `MarketingLayout` — a sticky nav with a mobile menu, a hero carrying a markup-only `AppPreview`, how-it-works steps, a feature grid, the four change types, a privacy panel, an FAQ and closing CTAs. A signed-in visitor is redirected straight to their dashboard. Because `/` is now a controller rather than a closure, `php artisan route:cache` works for the first time.
+  - **Modernized shell (U2):** `AppLayout` was rebuilt — a wider sidebar whose logo links to the dashboard, icon-decorated nav items, a sidebar footer that opens a user menu (name, email and a log-out action, closed by clicking outside), a sticky blurred header with a primary **New comparison** button, and flash messages rendered as rounded toasts with a matching icon.
+  - **Modernized dashboard (U2):** `Dashboard` now opens with a greeting and CTAs, then four KPI cards (comparisons run, records compared, changes detected, records unchanged), a change-type breakdown bar with a legend and a match-rate figure, and a richer empty state. The recent-comparisons table is unchanged.
+  - **Cleanup & docs:** `resources/js/pages/Welcome.vue` (the unrouted starter page) deleted; the README's Features, Screenshots, walkthrough and project-structure sections updated for the new flow; the Deployment caching step now includes `route:cache`.
+  - **Tests:** `tests/Feature/ExampleTest.php` now proves guests get the landing page (`Marketing/Home`) and a signed-in visitor hitting `/` is redirected to the dashboard.
+- **Decisions:** ADR-25 — public and app surfaces share one design system (the `@theme` tokens and the gradient logo), the landing preview is drawn in markup rather than shipped as an image, and `/` becomes a controller (which also unblocks route caching).
+- **Verification:** `php artisan test` → **176 passed (870 assertions)** · `vendor/bin/pint --test` clean (109 files) · `vendor/bin/phpstan analyse --memory-limit=1G` → no errors · `npm run types:check` clean · `npm run check` clean (40 files) · `npm run build` succeeded.
+- **Commit:** `7ccea80`
+- **Next task:** No backlog item remains — Phase Two (G1–G6), the H1–H2 hardening pass and this U1–U2 presentation pass are all complete. Further work needs to be agreed with the maintainer before it starts.
 
 ### 2026-12-31 — H1–H2: Hardening & ops pass (rate-limited share routes & deployment docs)
 
