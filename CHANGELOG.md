@@ -210,6 +210,22 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   `ComparisonShowTest` covers the progress a run exposes (and that a settled run
   reports none), and `ComparisonLifecycleTest` asserts progress is cleared once
   a worker completes.
+- **Advanced normalization for real-world dirty data (Phase Two, G4).** The
+  "Normalize numbers" and "Normalize dates" options now recognise the shapes
+  real spreadsheet exports use. With numbers on, a currency symbol is stripped
+  (`"$1,000"` and `1000` are equal), both grouping conventions are read
+  (`1,234.50` and `1.234,50` both equal `1234.5`), and an accounting negative in
+  parentheses (`(1,234.50)`) is read as `-1234.5`. With dates on, dotted dates
+  (`2024.01.02`), two-digit years (`02/01/24` → `2024-01-02`) and full
+  timestamps (`2024-01-02 13:45:00` and `2024-01-02T13:45:00Z` → `2024-01-02`)
+  are all understood. No new options were added — the same two toggles drive the
+  wider behaviour — and a value is still only rewritten when a rule clearly
+  recognises it, so anything the normalizer is unsure about passes through
+  unchanged. Encoding detection was already covered by `CsvParserService`, so it
+  needed no change.
+- **Tests.** `tests/Unit/Services/CsvNormalizerServiceTest.php` gained cases for
+  currencies, both grouping conventions and accounting negatives on the number
+  side, and dotted dates, two-digit years and timestamps on the date side.
 
 ### Changed
 - **The in-progress panel now shows real progress (Phase Two, G3).** Where it

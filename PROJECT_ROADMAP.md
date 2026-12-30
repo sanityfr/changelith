@@ -164,6 +164,7 @@
 | ADR-18 | The results screen renders three states from `comparisons.status`: an in-progress panel for `pending`/`processing`, a failed banner carrying `failure_reason` for `failed`, and the summary + results for `completed`. Export returns `409` until the comparison is completed | A queued comparison has no results to show, so the screen must not render an empty results table (or a "0 records" summary) as if it had run; one status value drives every screen instead of inferring state from empty results | Accepted (2026-12-30) |
 | ADR-19 | Failures are split by whether retrying could help: a `ComparisonException` (a configuration the files cannot satisfy) is recorded as `failed` inside the job, while a `CsvParseException` and unexpected errors bubble up so the queue retries (3 tries, back-off `[15, 60]` seconds) and `failed()` writes the final reason. A failed comparison can be re-queued from its results screen while its archived uploads are still on disk | Retrying a data problem burns three attempts to reach the same answer and delays the message the user needs, while retrying a transient read or worker failure is exactly what a queue is for. The retry reuses the stored uploads and configuration, so recovering from a failure costs one click instead of another upload | Accepted (2026-12-31) |
 | ADR-20 | Progress is *reported*, never estimated: a `ComparisonPhase` (`comparing`, `storing`, `null` while preparing) names the current step, and `progress_current`/`progress_total` carry counts of rows actually read — the total being `old.rowCount() + new.rowCount()`, known before the work starts. The `ComparisonRunner` writes the row at most once per `PROGRESS_STEP = 500` rows (and always at the end of a phase), and clears all three columns once the run settles; the UI shows the plain status while the phase is `null` | A long run needs honest feedback, but a fabricated percentage or a database write per record would betray the "no hidden behaviour" stance. Counting rows as they are normalized makes the total real from the first report, throttling trades a little resolution for far fewer writes, and clearing on settle means "no progress shown" always means "not running" | Accepted (2026-12-31) |
+| ADR-21 | Number and date normalization are widened *behind the existing toggles* — no new options are added. `normalize_numbers` now strips a currency symbol, reads both `1,234.50` and `1.234,50` grouping, and treats an accounting `(1,234.50)` as negative; `normalize_dates` reads dotted `Y.m.d`, a two-digit year as 20xx, and reduces a timestamp to the day it falls on. A value is still only rewritten when a rule *clearly recognises* it; anything ambiguous is returned as-is | Real exports mix symbols, European decimals, accounting negatives, dotted dates, two-digit years and timestamps. Adding UI options for each would burden the user; widening the existing rules keeps the toggle count at four and lets `"$1,000"` equal `1000` and `2024-01-02 13:45` equal `2024-01-02` with no extra clicks. The conservative "recognise or leave alone" stance is unchanged | Accepted (2026-12-31) |
 
 ### 2.4 Completed Phases & Commit References
 
@@ -188,6 +189,7 @@
 | G1 – Queued comparison jobs (ADR-17, ADR-18) | `8dc4bd5` | `ComparisonStatus` enum, lifecycle migration (`compared_columns`, `failure_reason`, `status` default `pending`), `RunComparison` job, `ComparisonRunner::start()`/`execute()`, dispatch from the configure step, processing/failed UI, export `409` guard; 143 tests green |
 | G2 – Retries, back-off & failure recovery (ADR-19) | `e7fae54` | `RunComparison` retries three times with back-off `[15, 60]`, splits permanent (`ComparisonException` → `failed` in the job) from transient (`CsvParseException`/unexpected → bubble up, `failed()` records the reason) failures, drops itself when its comparison was deleted, and offers owner-only re-queue from the results screen while the uploads remain; error flash shared with the layout; 149 tests green |
 | G3 – Real progress tracking (ADR-20) | `5041ea2` | `ComparisonPhase` enum, progress migration (`progress_phase`/`progress_current`/`progress_total`), a progress callback threaded through `ComparisonService` (total = both files' row counts, known up front), throttled writes in `ComparisonRunner` every 500 rows and cleared once a run settles, results screen shows the real count and auto-polls while a run is in flight; 155 tests green |
+| G4 – Advanced normalization (ADR-21) | `9b15f7e` | `CsvNormalizerService` widened behind the existing `normalize_numbers`/`normalize_dates` toggles (no new options): currency symbols, both grouping conventions, accounting negatives, dotted dates, two-digit years, timestamps reduced to their day; encoding detection was already satisfied by `CsvParserService::detectEncoding()` from C1–C2, so it needed no change; 157 tests green |
 
 ---
 
@@ -200,7 +202,7 @@ The MVP must ship before anything here starts. Items below are derived from the 
 | G1 | Queued comparison jobs (Laravel Jobs + queue worker) | Handle large files without HTTP timeouts | MVP (P5), queue config | High | Completed (`8dc4bd5`) |
 | G2 | Processing statuses & failure handling (`pending/processing/completed/failed`, retries) | Users can see and recover from long/failed runs | G1, D1 | High | Completed (`e7fae54`) |
 | G3 | Real progress tracking (job progress, no fake percentages) | Honest feedback for long comparisons | G1, G2 | Medium | Completed (`5041ea2`) |
-| G4 | Advanced normalization (date formats, numeric representations, encoding detection) | Compare real-world dirty data correctly | MVP engine (P3) | Medium | Not Started |
+| G4 | Advanced normalization (date formats, numeric representations, encoding detection) | Compare real-world dirty data correctly | MVP engine (P3) | Medium | Completed (`9b15f7e`) |
 | G5 | Temporary file cleanup (scheduled) | Reclaim storage for old uploads/exports | P6, scheduler | Medium | Not Started |
 | G6 | Comparison report sharing / additional export targets | Let users hand off results beyond CSV | P6, ADR review | Low | Not Started |
 
@@ -211,6 +213,19 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-31 — G4: Advanced normalization for real-world dirty data
+
+- **Did:**
+  - **Numbers (behind `normalize_numbers`):** `CsvNormalizerService::normalizeNumber()` now strips a leading or trailing currency symbol (`$ € £ ¥`) via `stripCurrency()`, reads both grouping conventions through `unformatNumber()` (US `1,234.50` and European `1.234,50`, plus a bare decimal comma like `1234,50`), and treats an accounting negative `(1,234.50)` as `-1234.5`. A value is only rewritten when the result is numeric and finite, so `not a number` passes through untouched.
+  - **Dates (behind `normalize_dates`):** `normalizeDate()` gained `.`-separated dates, a two-digit year read as 20xx (`02/01/24` → `2024-01-02`), and a timestamp reduced to the day it falls on (`2024-01-02 13:45:00` and `2024-01-02T13:45:00Z` → `2024-01-02`). The candidate readings live in `dateCandidates()`: year-first is taken as-is, otherwise day-first before month-first, and a value only becomes an ISO date when `checkdate()` accepts one of the readings.
+  - **No new options:** the configure screen is unchanged — the same four toggles drive the wider behaviour, so nothing new for the user to learn.
+  - **Docs:** `NormalizationOptions`'s class table and per-property docblocks were updated to describe the widened effect (the C7 documentation rule).
+  - **Tests:** two cases added to `tests/Unit/Services/CsvNormalizerServiceTest.php` — currencies, both groupings and accounting negatives on the number side, and dotted dates, two-digit years and timestamps on the date side.
+- **Decisions:** ADR-21 — widen the existing rules rather than add a toggle per shape; keep the "recognise or leave alone" stance so a value the rules do not clearly understand is never rewritten. Encoding detection (the third strand of the G4 title) was already handled by `CsvParserService::detectEncoding()` (UTF-8 → Windows-1252 → ISO-8859-1) since C1–C2, so it needed no change.
+- **Verification:** `php artisan test` → **157 passed (712 assertions)** · `vendor/bin/pint --test` clean (102 files) · `vendor/bin/phpstan analyse --memory-limit=1G` → no errors · `npm run types:check` clean · `npm run check` clean (36 files). The change is backend-only, so the frontend build is unaffected.
+- **Commit:** `9b15f7e`
+- **Next task:** G5 — scheduled temporary file cleanup (reclaim storage for old uploads/exports). G6 (report sharing) remains a Low-priority placeholder.
 
 ### 2026-12-31 — G3: Real progress tracking for queued comparisons
 
