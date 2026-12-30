@@ -91,6 +91,31 @@ final class ComparisonDraftStore
     }
 
     /**
+     * Delete draft folders abandoned for longer than the retention window.
+     *
+     * A run moves its draft into the comparison's own folder, so only folders
+     * left behind by an abandoned wizard remain. A folder untouched for longer
+     * than `changelith.draft_retention_days` is safe to remove — any session
+     * that would still point at it has long expired. Returns how many were
+     * deleted.
+     */
+    public function pruneAbandoned(): int
+    {
+        $disk = $this->files->disk(self::DISK);
+        $cutoff = now()->subDays((int) config('changelith.draft_retention_days'))->getTimestamp();
+        $pruned = 0;
+
+        foreach ($disk->directories('drafts') as $directory) {
+            if ($disk->lastModified($directory) < $cutoff) {
+                $disk->deleteDirectory($directory);
+                $pruned++;
+            }
+        }
+
+        return $pruned;
+    }
+
+    /**
      * Move a draft's files into a permanent folder and return their new paths.
      *
      * The draft folder is removed once both files have been moved, so a

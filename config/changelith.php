@@ -19,4 +19,20 @@ return [
 
     'max_rows' => (int) env('CHANGELITH_MAX_ROWS', 50000),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Draft retention
+    |--------------------------------------------------------------------------
+    |
+    | Uploads staged by the wizard live on the private disk under
+    | `drafts/{uuid}` until the comparison is run, at which point they are
+    | moved into the comparison's own folder. A wizard that is abandoned
+    | leaves that folder behind, so a scheduled command
+    | (`changelith:prune-drafts`) deletes any draft folder untouched for
+    | longer than this window. The window is measured in days.
+    |
+    */
+
+    'draft_retention_days' => (int) env('CHANGELITH_DRAFT_RETENTION_DAYS', 7),
+
 ];
