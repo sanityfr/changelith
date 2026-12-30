@@ -22,11 +22,18 @@ Route::get('/', function () {
  * The public read-only share link (G6). Deliberately outside the `auth` group:
  * anyone holding the unguessable token can view the results and download the
  * CSV without an account. A bad or revoked token is a 404.
+ *
+ * This is the app's only unauthenticated read surface, so it is rate limited
+ * (H1, ADR-24): 60 requests a minute per IP is far above what reading or
+ * paging through results needs, but stops a visitor using the endpoint — or
+ * the CSV export — as a cheap way to hammer the app.
  */
-Route::controller(SharedComparisonController::class)->group(function () {
-    Route::get('share/{token}', 'show')->name('comparisons.shared');
-    Route::get('share/{token}/export', 'export')->name('comparisons.shared.export');
-});
+Route::controller(SharedComparisonController::class)
+    ->middleware('throttle:60,1')
+    ->group(function () {
+        Route::get('share/{token}', 'show')->name('comparisons.shared');
+        Route::get('share/{token}/export', 'export')->name('comparisons.shared.export');
+    });
 
 Route::middleware('auth')->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');

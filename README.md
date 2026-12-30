@@ -28,12 +28,16 @@ cell — then lets you download the result as a CSV report.
   filter by category, search by identifier and page through, and an expandable
   old-versus-new view per record.
 - **CSV export** that follows RFC 4180, so it opens cleanly in any spreadsheet.
+- **Shareable read-only links**: hand a finished comparison to anyone with an
+  unguessable link — the results and the CSV report, no account needed — and
+  revoke it whenever you like.
 - **Comparison history**: every run is stored, can be reopened later, and can be
   deleted by its owner (which also removes its archived files).
 - **Dashboard overview**: totals for comparisons run and records analyzed, a
   breakdown by change type, and your five most recent comparisons.
 - **Per-user isolation**: comparisons, results and uploaded files are private to
-  the account that created them.
+  the account that created them — the sole exception being a comparison its owner
+  has deliberately shared through a read-only link.
 - **Responsive** by design: data tables collapse into readable cards on a phone
   instead of shrinking or scrolling sideways.
 
@@ -140,6 +144,69 @@ Totals: **1 added · 1 removed · 1 modified · 3 unchanged**.
 Turn the numeric and date rules **off** in the configure step and run again —
 record `1` then becomes **modified**, which shows why normalization matters.
 
+## Deployment
+
+Changelith is a standard Laravel application. Beyond the web server it needs two
+long-running pieces: **a queue worker** (comparisons run on the queue, which
+`QUEUE_CONNECTION=database` in `.env.example` configures) and **the scheduler**
+(the daily `changelith:prune-drafts` cleanup).
+
+```bash
+# 1. Install and build
+composer install --no-dev --optimize-autoloader
+npm ci && npm run build
+
+# 2. Configure — set APP_ENV=production, APP_DEBUG=false, APP_URL and the DB_* values
+cp .env.example .env
+php artisan key:generate
+
+# 3. Schema
+php artisan migrate --force
+
+# 4. Cache the configuration and the compiled views
+php artisan config:cache
+php artisan view:cache
+```
+
+Route caching is deliberately not used: the `/` route is a closure, which
+`php artisan route:cache` cannot serialize. Destructive database commands
+(`migrate:fresh`, `db:wipe`, …) are refused in production, so they cannot run by
+accident.
+
+### Run the queue worker
+
+A comparison is queued the moment it is started, so without a worker every new
+comparison sits at `pending`. Supervise the worker and give it a lifetime so a
+long-running process is recycled:
+
+```ini
+[program:changelith-worker]
+command=php /path/to/changelith/artisan queue:work --sleep=3 --tries=3 --max-time=3600
+directory=/path/to/changelith
+autostart=true
+autorestart=true
+user=www-data
+```
+
+`--tries=3` matches the job's own retry policy. After every deploy run
+`php artisan queue:restart` so the workers pick up the new code.
+
+### Run the scheduler
+
+The scheduler prunes abandoned wizard drafts once a day. A single cron entry
+runs it:
+
+```
+* * * * * cd /path/to/changelith && php artisan schedule:run >> /dev/null 2>&1
+```
+
+### Uploads and results stay private
+
+Archived uploads live on the `local` disk (`storage/app/private`), never under
+`public/`, and every download — the owner's export and the public share link
+alike — is streamed by the app after its own checks. Point the web server's
+document root at `public/` and do not serve `storage/`.
+
 ## Testing & quality gates
 
 ```bash
@@ -165,7 +232,9 @@ npm run build         # production build
 The test suite covers authentication, the CSV parser and normalizer, the
 comparison engine and its edge cases, the export service, the full upload →
 preview → configure → run → results → export flow, authorization and private
-storage, the history and dashboard, and the export route end to end.
+storage, the history and dashboard, the export route end to end, and the public
+share link — its results page and download, who may create or revoke it, and the
+rate limit on the unauthenticated routes.
 
 ## Project structure
 

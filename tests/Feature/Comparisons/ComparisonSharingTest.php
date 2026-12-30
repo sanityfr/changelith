@@ -194,3 +194,16 @@ test('a guest downloads a shared comparison as CSV', function () {
 test('an unknown token cannot be downloaded', function () {
     $this->get(route('comparisons.shared.export', 'no-such-token'))->assertNotFound();
 });
+
+test('the public share routes are rate limited', function () {
+    Comparison::factory()->shared('public-token')->create();
+
+    // 60 requests a minute per IP are allowed (H1); the 61st is refused before
+    // it reaches the controller, and the download shares the same bucket.
+    for ($request = 0; $request < 60; $request++) {
+        $this->get(route('comparisons.shared', 'public-token'))->assertOk();
+    }
+
+    $this->get(route('comparisons.shared', 'public-token'))->assertStatus(429);
+    $this->get(route('comparisons.shared.export', 'public-token'))->assertStatus(429);
+});
