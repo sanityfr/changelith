@@ -1,0 +1,6 @@
+id,name,email,plan,mrr,start_date
+1,Alice Johnson,alice@example.com,Pro,"1,000",02/01/2024
+2,Bob Smith,bob@example.com,Basic,250,15/03/2024
+3,Carol White,carol@example.com,Pro,800,20/06/2023
+4,Dan Brown,dan@example.com,Basic,150,10/11/2024
+5,Eve Adams,eve@example.com,Pro,900,05/05/2024

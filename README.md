@@ -1,0 +1,196 @@
+# Changelith
+
+**Compare files. Understand every change.**
+
+Changelith is a web app for comparing two CSV files and seeing exactly what
+changed. Upload a "before" and an "after" file, choose how records should be
+matched and which columns matter, and Changelith tells you which records were
+**added**, **removed**, **modified** or **unchanged** — down to the individual
+cell — then lets you download the result as a CSV report.
+
+---
+
+## Features
+
+- **Two-file upload** with drag & drop or a file picker, plus honest validation
+  (a file must be a readable CSV, within the size and row limits).
+- **File preview** before comparing: headers, sample rows, row/column counts,
+  detected encoding, malformed-row count, and which columns the two files share
+  or keep to themselves.
+- **Configurable comparison**: pick the identifier column that matches records
+  across the two files, choose the columns to compare, and turn normalization
+  rules on or off.
+- **Normalization rules** so real-world data compares the way a person expects:
+  trim whitespace, treat empty values as null, equate numerically equivalent
+  values (`1,000` = `1000`), and equate date-formatted values
+  (`02/01/2024` = `2024-01-02`).
+- **Honest results**: summary cards for each change type, a results table you can
+  filter by category, search by identifier and page through, and an expandable
+  old-versus-new view per record.
+- **CSV export** that follows RFC 4180, so it opens cleanly in any spreadsheet.
+- **Comparison history**: every run is stored, can be reopened later, and can be
+  deleted by its owner (which also removes its archived files).
+- **Dashboard overview**: totals for comparisons run and records analyzed, a
+  breakdown by change type, and your five most recent comparisons.
+- **Per-user isolation**: comparisons, results and uploaded files are private to
+  the account that created them.
+- **Responsive** by design: data tables collapse into readable cards on a phone
+  instead of shrinking or scrolling sideways.
+
+## Tech stack
+
+| Layer           | Choice                                                      |
+| --------------- | ----------------------------------------------------------- |
+| Framework       | Laravel 13 (PHP 8.3+)                                       |
+| Bridge          | Inertia v3 (`inertiajs/inertia-laravel`, `@inertiajs/vue3`) |
+| Front end       | Vue 3.5 + TypeScript (strict)                               |
+| Styling         | Tailwind CSS v4 (CSS-first `@theme`, no JS config)          |
+| Build           | Vite 8 via `vite-plus`                                      |
+| Database        | MySQL (the test suite runs on in-memory SQLite)             |
+| Routing helpers | Laravel Wayfinder (typed route functions)                   |
+| Testing         | Pest 5 + `pest-plugin-laravel`                              |
+| Quality gates   | Larastan (PHPStan) · Pint · `vue-tsc`                       |
+
+## Screenshots
+
+Screenshots are not committed yet. To capture them, run the app locally (see
+[Getting started](#getting-started)), sign in, and take a screenshot of each
+screen in the [demo walkthrough](#demo-walkthrough) below — dashboard, upload,
+preview, configure, results, and the record-difference detail. Save them to a
+`docs/screenshots/` folder and reference them here. Keeping real captures rather
+than mock-ups is deliberate: the app should look like its screenshots.
+
+## Requirements
+
+- PHP **8.3+** (8.5 recommended)
+- [Composer](https://getcomposer.org/)
+- Node.js **22+** and npm
+- MySQL **8+** (or MariaDB) — create an empty database named `changelith`
+
+## Getting started
+
+```bash
+# 1. Clone and enter the project
+git clone <your-fork-url> changelith
+cd changelith
+
+# 2. Create the database (MySQL), then point .env at it if needed
+#    Defaults in .env.example: DB_HOST=127.0.0.1, DB_DATABASE=changelith, DB_USERNAME=root
+
+# 3. Install everything and prepare the app
+composer setup
+```
+
+`composer setup` runs the whole first-time setup for you: `composer install`,
+copies `.env.example` to `.env`, generates the app key, runs the migrations,
+installs the npm dependencies and builds the front end.
+
+Then start the dev environment:
+
+```bash
+composer dev
+```
+
+This runs three processes together: the PHP dev server, the queue listener and
+the Vite dev server. Open the app at the URL shown (with Laravel Herd that is
+typically `http://changelith.test`).
+
+> The front end must be **built** (`npm run build`, which `composer setup`
+> does) for the Inertia pages to render — `app.blade.php` resolves each page
+> component from the Vite manifest.
+
+## Demo walkthrough
+
+A ready-made pair of sample files lives in [`samples/`](samples):
+
+- [`samples/customers-old.csv`](samples/customers-old.csv)
+- [`samples/customers-new.csv`](samples/customers-new.csv)
+
+They are two small snapshots of a customer list, chosen so a single comparison
+shows every outcome. Run the demo end to end:
+
+1. **Register** a new account (or sign in) and land on the **Dashboard**.
+2. Click **New comparison** and upload the two sample files — `Old file` gets
+   `customers-old.csv`, `New file` gets `customers-new.csv`.
+3. **Preview**: note the shared columns, the row/column counts and that both
+   files parse cleanly.
+4. **Configure**: choose `id` as the identifier column, compare the remaining
+   columns, and turn on the **number** and **date** normalization rules
+   (trim-whitespace and empty-as-null are already on by default).
+5. **Run** the comparison and read the **summary**.
+6. Explore the **results**: filter by change type, search by an identifier, and
+   expand a modified record to see the old-versus-new values.
+7. **Export** the CSV report and open it in a spreadsheet.
+8. Go back to the **Dashboard** / **All comparisons**, reopen the comparison, and
+   delete it.
+
+### What the sample pair demonstrates
+
+| `id` | Outcome       | Why                                                                                              |
+| ---- | ------------- | ------------------------------------------------------------------------------------------------ |
+| 1    | **Unchanged** | Same name; `1,000` equals `1000` (numeric rule) and `02/01/2024` equals `2024-01-02` (date rule) |
+| 2    | **Modified**  | Name `Bob Smith` → `Bob Smith Jr.`, plan `Basic` → `Pro`                                         |
+| 3    | **Unchanged** | Identical on every compared column                                                               |
+| 4    | **Unchanged** | Identical on every compared column                                                               |
+| 5    | **Removed**   | `Eve Adams` is present in the old file only                                                      |
+| 6    | **Added**     | `Frank Moore` is present in the new file only                                                    |
+
+Totals: **1 added · 1 removed · 1 modified · 3 unchanged**.
+
+Turn the numeric and date rules **off** in the configure step and run again —
+record `1` then becomes **modified**, which shows why normalization matters.
+
+## Testing & quality gates
+
+```bash
+# Run the test suite
+php artisan test
+
+# Everything the project treats as "done" locally:
+# Pint (style) + PHPStan (types) + Pest (tests)
+composer test
+
+# The same gate CI uses, plus the front-end checks
+composer ci:check
+```
+
+Individual front-end checks:
+
+```bash
+npm run types:check   # vue-tsc --noEmit
+npm run check         # formatter + linter
+npm run build         # production build
+```
+
+The test suite covers authentication, the CSV parser and normalizer, the
+comparison engine and its edge cases, the export service, the full upload →
+preview → configure → run → results → export flow, authorization and private
+storage, the history and dashboard, and the export route end to end.
+
+## Project structure
+
+```
+app/
+  Http/Controllers/        Request handling (Auth, Dashboard, Comparisons)
+  Http/Requests/           Form request validation
+  Models/                  Comparison, ComparisonResult, User
+  Policies/                ComparisonPolicy (owner-only view/delete/export)
+  Rules/                   ValidCsvFile, ValidIdentifierColumn
+  Services/Changelith/     The engine: CSV parsing, normalization, comparison,
+                           classification, export, outcome building
+resources/js/
+  pages/                   Inertia pages (Auth, Dashboard, Comparisons)
+  components/              Layouts, UI primitives and comparison components
+  types/                   Shared TypeScript types
+samples/                   Sample CSV pair for the demo walkthrough
+```
+
+## Documentation
+
+- [`PROJECT_ROADMAP.md`](PROJECT_ROADMAP.md) — single source of truth for what is
+  built, what is next, and why (including the architectural decision log).
+- [`CHANGELOG.md`](CHANGELOG.md) — what changed, entry by entry.
+
+## License
+
+Changelith is open-source software licensed under the [MIT license](LICENSE).
