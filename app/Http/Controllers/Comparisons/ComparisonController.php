@@ -2,15 +2,14 @@
 
 namespace App\Http\Controllers\Comparisons;
 
-use App\Enums\ChangeType;
 use App\Enums\ComparisonStatus;
 use App\Http\Controllers\Controller;
 use App\Jobs\RunComparison;
 use App\Models\Comparison;
-use App\Models\ComparisonResult;
 use App\Models\User;
 use App\Services\Changelith\ComparisonExportService;
 use App\Services\Changelith\ComparisonOutcomeBuilder;
+use App\Services\Changelith\ComparisonPresenter;
 use App\Services\Changelith\ComparisonRunner;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,10 +21,10 @@ use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
 /**
- * The stored-comparison screens: history, results, delete and export.
+ * The stored-comparison screens: history, results, delete, export and sharing.
  *
  * The upload/configure/run wizard stays in its own controllers (it is a
- * separate, stateful flow); these four actions all operate on an existing
+ * separate, stateful flow); these actions all operate on an existing
  * `Comparison` and share the same collaborators.
  */
 class ComparisonController extends Controller
@@ -33,6 +32,7 @@ class ComparisonController extends Controller
     public function __construct(
         private readonly ComparisonOutcomeBuilder $builder,
         private readonly ComparisonExportService $exporter,
+        private readonly ComparisonPresenter $presenter,
     ) {}
 
     /**
@@ -65,54 +65,20 @@ class ComparisonController extends Controller
     {
         Gate::authorize('view', $comparison);
 
-        $filters = [
-            'change_type' => $this->changeTypeFilter($request),
-            'search' => $request->string('search')->trim()->value() ?: null,
-        ];
-
-        $results = $comparison->results()
-            ->when(
-                $filters['change_type'],
-                fn ($query, string $type) => $query->where('change_type', $type),
-            )
-            ->when(
-                $filters['search'],
-                fn ($query, string $term) => $query->where('record_key', 'like', "%{$term}%"),
-            )
-            ->orderBy('id')
-            ->paginate(25)
-            ->withQueryString()
-            ->through(fn (ComparisonResult $result): array => [
-                'id' => $result->id,
-                'record_key' => $result->record_key,
-                'change_type' => $result->change_type->value,
-                'old_values' => $result->old_values,
-                'new_values' => $result->new_values,
-                'changed_fields' => $result->changed_fields,
-            ]);
+        $filters = $this->presenter->filters($request);
 
         return Inertia::render('Comparisons/Show', [
             'comparison' => [
-                'id' => $comparison->id,
-                'name' => $comparison->name,
-                'identifier_column' => $comparison->identifier_column,
-                'status' => $comparison->status->value,
+                ...$this->presenter->summary($comparison),
+                // Owner-only run state that the public share page never sees.
                 'failure_reason' => $comparison->failure_reason,
                 'progress_phase' => $comparison->progress_phase?->value,
                 'progress_current' => $comparison->progress_current,
                 'progress_total' => $comparison->progress_total,
-                'compared_columns' => $comparison->compared_columns,
-                'comparison_options' => $comparison->comparison_options,
-                'old_file_name' => $comparison->old_file_name,
-                'new_file_name' => $comparison->new_file_name,
-                'total_added' => $comparison->total_added,
-                'total_removed' => $comparison->total_removed,
-                'total_modified' => $comparison->total_modified,
-                'total_unchanged' => $comparison->total_unchanged,
-                'created_at' => $comparison->created_at?->toIso8601String(),
+                'share_token' => $comparison->share_token,
             ],
-            'columns' => $this->builder->columns($comparison),
-            'results' => $results,
+            'columns' => $this->presenter->columns($comparison),
+            'results' => $this->presenter->results($comparison, $filters),
             'filters' => $filters,
         ]);
     }
@@ -196,10 +162,45 @@ class ComparisonController extends Controller
             ->with('success', 'Comparison queued again.');
     }
 
-    private function changeTypeFilter(Request $request): ?string
+    /**
+     * Create the public read-only share link for a comparison (G6).
+     *
+     * The token is minted once and kept, so asking again returns the same link
+     * rather than rotating it under anyone who already has it. Only a finished
+     * comparison can be shared — there is nothing to show for a run still
+     * queued, and a failed run should not be published.
+     */
+    public function share(Comparison $comparison): RedirectResponse
     {
-        $value = $request->string('change_type')->value();
+        Gate::authorize('share', $comparison);
 
-        return in_array($value, array_column(ChangeType::cases(), 'value'), true) ? $value : null;
+        abort_unless(
+            $comparison->status === ComparisonStatus::Completed,
+            409,
+            'Only a finished comparison can be shared.',
+        );
+
+        if ($comparison->share_token === null) {
+            // 48 random characters is far beyond guessable; unique so one link
+            // maps to exactly one comparison.
+            $comparison->update(['share_token' => Str::random(48)]);
+        }
+
+        return back()->with('success', 'Share link created.');
+    }
+
+    /**
+     * Revoke the public read-only share link (G6).
+     *
+     * Clearing the token makes the old URL 404 immediately; the comparison and
+     * its results are left untouched.
+     */
+    public function unshare(Comparison $comparison): RedirectResponse
+    {
+        Gate::authorize('share', $comparison);
+
+        $comparison->update(['share_token' => null]);
+
+        return back()->with('success', 'Share link revoked.');
     }
 }

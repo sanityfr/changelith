@@ -37,4 +37,13 @@ class ComparisonFactory extends Factory
             'total_unchanged' => 0,
         ];
     }
+
+    /**
+     * Give the comparison a public share link (G6) with a known token, so a
+     * test can build the share URL without a round trip through the share action.
+     */
+    public function shared(string $token = 'share-token'): static
+    {
+        return $this->state(fn (): array => ['share_token' => $token]);
+    }
 }

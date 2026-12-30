@@ -23,4 +23,15 @@ class ComparisonPolicy
     {
         return $user->id === $comparison->user_id;
     }
+
+    /**
+     * Only the owner may create or revoke the public share link (G6).
+     *
+     * Sharing is strictly an owner action: a visitor who reaches the results
+     * through a shared link can read them, but can never mint or revoke one.
+     */
+    public function share(User $user, Comparison $comparison): bool
+    {
+        return $user->id === $comparison->user_id;
+    }
 }

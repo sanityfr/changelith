@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string $identifier_column
  * @property ComparisonStatus $status
  * @property string|null $failure_reason
+ * @property string|null $share_token
  * @property ComparisonPhase|null $progress_phase
  * @property int $progress_current
  * @property int $progress_total
@@ -41,6 +42,7 @@ use Illuminate\Support\Carbon;
     'identifier_column',
     'status',
     'failure_reason',
+    'share_token',
     'progress_phase',
     'progress_current',
     'progress_total',

@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
 
 import ComparisonFilters from '@/components/comparison/ComparisonFilters.vue';
 import ComparisonResultsTable from '@/components/comparison/ComparisonResultsTable.vue';
+import ComparisonSharePanel from '@/components/comparison/ComparisonSharePanel.vue';
 import ComparisonStatusBadge from '@/components/comparison/ComparisonStatusBadge.vue';
 import ComparisonSummaryCards from '@/components/comparison/ComparisonSummaryCards.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -22,6 +23,7 @@ const props = defineProps<{
         identifier_column: string;
         status: ComparisonStatus;
         failure_reason: string | null;
+        share_token: string | null;
         progress_phase: ComparisonPhase | null;
         progress_current: number;
         progress_total: number;
@@ -239,6 +241,16 @@ onBeforeUnmount(stopPolling);
                     </a>
                 </div>
             </div>
+
+            <!--
+                Hand off a finished comparison with a read-only link (G6).
+                Only completed runs have results worth sharing.
+            -->
+            <ComparisonSharePanel
+                v-if="isCompleted"
+                :comparison-id="comparison.id"
+                :share-token="comparison.share_token"
+            />
 
             <!--
                 A queued comparison has no results yet: the worker either has
