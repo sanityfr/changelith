@@ -237,6 +237,18 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 - **Tests.** `tests/Feature/Console/PruneComparisonDraftsTest.php` covers the
   retention window (old folders pruned, recent ones kept), a custom window, the
   reported count and the empty case.
+- **Shareable read-only links (Phase Two, G6).** A finished comparison can be
+  handed off with an unguessable public URL (`/share/{token}`) that needs no
+  account: the page shows the same summary, filters and paginated results, and
+  the same CSV report can be downloaded from it. The owner creates the link from
+  the results screen and can revoke it at any time; a revoked or unknown token
+  is a 404. The per-comparison `share_token` is nullable and unique, so a private
+  comparison has no public page. The shared payload is built by one
+  `ComparisonPresenter`, so the owner's screen and the public page stay in step.
+- **Tests.** `tests/Feature/Comparisons/ComparisonSharingTest.php` covers link
+  creation (and that creating it again keeps the same token), refusal for an
+  unfinished or another user's comparison, revocation, guest access to the shared
+  page and its CSV, and the 404 for unknown or revoked tokens.
 
 ### Changed
 - **The in-progress panel now shows real progress (Phase Two, G3).** Where it
@@ -302,6 +314,10 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   validated for type, size and row count before it is stored on the private disk.
 - Deleting a comparison is owner-only, and it removes the comparison's archived
   files from the private disk as well as its stored results.
+- A shared comparison is reachable only through its exact token and is strictly
+  read-only: the public page and its CSV download never expose the owner's run
+  state (the failure reason or progress), and only the owner can create or revoke
+  the link.
 
 ---
 
