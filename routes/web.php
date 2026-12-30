@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
     Route::controller(ComparisonController::class)->group(function () {
         Route::get('comparisons', 'index')->name('comparisons.index');
         Route::get('comparisons/{comparison}', 'show')->name('comparisons.show');
+        Route::post('comparisons/{comparison}/retry', 'retry')->name('comparisons.retry');
         Route::delete('comparisons/{comparison}', 'destroy')->name('comparisons.destroy');
         Route::get('comparisons/{comparison}/export', 'export')->name('comparisons.export');
     });

@@ -39,6 +39,10 @@ const flashSuccess = computed(() =>
     flashDismissed.value ? null : page.props.flash.success,
 );
 
+const flashError = computed(() =>
+    flashDismissed.value ? null : page.props.flash.error,
+);
+
 const initials = computed(() =>
     (user.value?.name ?? '')
         .split(' ')
@@ -191,6 +195,21 @@ function logout(): void {
                     <button
                         type="button"
                         class="text-xs font-medium text-added/70 transition hover:text-added"
+                        @click="flashDismissed = true"
+                    >
+                        Dismiss
+                    </button>
+                </div>
+
+                <div
+                    v-if="flashError"
+                    class="mx-auto mb-6 flex max-w-5xl items-center justify-between gap-3 rounded-lg border border-removed/20 bg-removed/10 px-4 py-3 text-sm text-removed"
+                    role="alert"
+                >
+                    <span>{{ flashError }}</span>
+                    <button
+                        type="button"
+                        class="text-xs font-medium text-removed/70 transition hover:text-removed"
                         @click="flashDismissed = true"
                     >
                         Dismiss

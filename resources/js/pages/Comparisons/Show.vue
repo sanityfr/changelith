@@ -117,6 +117,11 @@ function visit(overrides: {
 function refresh(): void {
     router.reload({ only: ['comparison', 'columns', 'results'] });
 }
+
+/** Run a failed comparison again from the files that are already stored. */
+function retry(): void {
+    router.post(`/comparisons/${props.comparison.id}/retry`);
+}
 </script>
 
 <template>
@@ -230,12 +235,26 @@ function refresh(): void {
                         'Something went wrong while comparing the files.'
                     }}
                 </p>
-                <Link
-                    href="/comparisons/create"
-                    class="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-strong"
-                >
-                    Start a new comparison
-                </Link>
+
+                <div class="mt-4 flex flex-wrap items-center gap-3">
+                    <!--
+                        The uploads are still archived under the comparison, so
+                        a retry re-runs it with the configuration it already has.
+                    -->
+                    <button
+                        type="button"
+                        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-strong"
+                        @click="retry"
+                    >
+                        Try again
+                    </button>
+                    <Link
+                        href="/comparisons/create"
+                        class="text-sm font-medium text-muted transition hover:text-ink"
+                    >
+                        Start a new comparison
+                    </Link>
+                </div>
             </div>
 
             <template v-else>

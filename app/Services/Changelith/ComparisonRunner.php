@@ -101,6 +101,40 @@ final class ComparisonRunner
     }
 
     /**
+     * Whether both archived uploads are still stored (G2).
+     *
+     * A retry replays the stored files, so it can only be offered while they
+     * are there — the scheduled cleanup (G5) removes the uploads of comparisons
+     * that are past the retention window, after which the user has to upload
+     * the files again.
+     */
+    public function uploadsExist(Comparison $comparison): bool
+    {
+        $disk = $this->files->disk(self::DISK);
+
+        return $disk->exists($comparison->old_file_path)
+            && $disk->exists($comparison->new_file_path);
+    }
+
+    /**
+     * Put a failed comparison back into the queue (G2).
+     *
+     * The comparison keeps its identifier, columns and options, so a retry is
+     * the same run again rather than a new configuration. Any rows a
+     * half-finished attempt managed to write are dropped first so the same
+     * record cannot be stored twice.
+     */
+    public function requeue(Comparison $comparison): void
+    {
+        $comparison->results()->delete();
+
+        $comparison->update([
+            'status' => ComparisonStatus::Pending,
+            'failure_reason' => null,
+        ]);
+    }
+
+    /**
      * Absolute path to an archived upload, for reading it back (the parser).
      */
     private function path(string $archivedPath): string

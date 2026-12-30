@@ -43,6 +43,10 @@ class HandleInertiaRequests extends Middleware
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
+                // Used when an action could not be carried out but the page it
+                // was triggered from is still valid (e.g. retrying a comparison
+                // whose uploads the cleanup has already removed).
+                'error' => fn () => $request->session()->get('error'),
             ],
         ];
     }

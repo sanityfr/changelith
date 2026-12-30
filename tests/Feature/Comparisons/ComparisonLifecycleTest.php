@@ -5,6 +5,7 @@ use App\Jobs\RunComparison;
 use App\Models\Comparison;
 use App\Models\User;
 use App\Services\Changelith\ComparisonRunner;
+use App\Services\Changelith\CsvParseException;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -106,7 +107,7 @@ test('the worker completes a queued comparison and stores its results', function
         ->and($comparison->results()->count())->toBe(3);
 });
 
-test('an upload that disappears before the worker reads it fails the comparison', function () {
+test('an unreadable upload is left for the queue to retry', function () {
     $this->actingAs(User::factory()->create());
 
     stageQueuedDraft($this, "id,name\n1,Alice\n", "id,name\n1,Alicia\n");
@@ -115,13 +116,40 @@ test('an upload that disappears before the worker reads it fails the comparison'
 
     Storage::disk('local')->delete($comparison->new_file_path);
 
+    $job = new RunComparison($comparison);
+
+    // A read failure may be transient, so it bubbles up and the queue retries.
+    expect(fn () => $job->handle(app(ComparisonRunner::class)))
+        ->toThrow(CsvParseException::class);
+
+    expect($comparison->fresh()->status)->toBe(ComparisonStatus::Processing)
+        ->and($comparison->fresh()->results()->count())->toBe(0);
+
+    // Once the attempts are gone the worker records what went wrong.
+    $job->failed(new CsvParseException('The CSV file is not readable.'));
+
+    expect($comparison->fresh()->status)->toBe(ComparisonStatus::Failed)
+        ->and($comparison->fresh()->failure_reason)->toBe('The CSV file is not readable.');
+});
+
+test('an identifier the files cannot satisfy fails without being retried', function () {
+    $comparison = Comparison::factory()->create([
+        'status' => ComparisonStatus::Processing,
+        'identifier_column' => 'missing',
+        'compared_columns' => ['name'],
+        'old_file_path' => 'comparisons/permanent-old.csv',
+        'new_file_path' => 'comparisons/permanent-new.csv',
+    ]);
+
+    Storage::disk('local')->put('comparisons/permanent-old.csv', "id,name\n1,Alice\n");
+    Storage::disk('local')->put('comparisons/permanent-new.csv', "id,name\n1,Alicia\n");
+
+    // Data that will be data again on the next attempt: the job handles it
+    // rather than throwing, so the queue does not retry it.
     (new RunComparison($comparison))->handle(app(ComparisonRunner::class));
 
-    $comparison->refresh();
-
-    expect($comparison->status)->toBe(ComparisonStatus::Failed)
-        ->and($comparison->failure_reason)->toBeString()->not->toBe('')
-        ->and($comparison->results()->count())->toBe(0);
+    expect($comparison->fresh()->status)->toBe(ComparisonStatus::Failed)
+        ->and($comparison->fresh()->failure_reason)->toContain('missing');
 });
 
 test('a job that exhausts its attempts fails with a generic reason', function () {
@@ -133,7 +161,7 @@ test('a job that exhausts its attempts fails with a generic reason', function ()
 
     expect($comparison->status)->toBe(ComparisonStatus::Failed)
         ->and($comparison->failure_reason)
-        ->toBe('The comparison could not be completed. Please try again.');
+        ->toBe('The comparison could not be completed after several attempts. Please try again.');
 });
 
 test('a queued comparison can be deleted before it has run', function () {

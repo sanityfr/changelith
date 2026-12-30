@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Comparisons;
 use App\Enums\ChangeType;
 use App\Enums\ComparisonStatus;
 use App\Http\Controllers\Controller;
+use App\Jobs\RunComparison;
 use App\Models\Comparison;
 use App\Models\ComparisonResult;
 use App\Models\User;
 use App\Services\Changelith\ComparisonExportService;
 use App\Services\Changelith\ComparisonOutcomeBuilder;
+use App\Services\Changelith\ComparisonRunner;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -154,6 +156,40 @@ class ComparisonController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ]);
+    }
+
+    /**
+     * Run a failed comparison again (G2).
+     *
+     * The archived uploads and the chosen configuration are both still stored,
+     * so a retry is a single click rather than a new upload — unless the
+     * scheduled cleanup has already removed the files, in which case the user
+     * is told to upload them again.
+     */
+    public function retry(Comparison $comparison, ComparisonRunner $runner): RedirectResponse
+    {
+        Gate::authorize('view', $comparison);
+
+        abort_unless(
+            $comparison->status === ComparisonStatus::Failed,
+            409,
+            'Only a comparison that failed can be run again.',
+        );
+
+        if (! $runner->uploadsExist($comparison)) {
+            return back()->with(
+                'error',
+                'The uploaded files for this comparison are no longer stored. Start a new comparison and upload them again.',
+            );
+        }
+
+        $runner->requeue($comparison);
+
+        RunComparison::dispatch($comparison);
+
+        return redirect()
+            ->route('comparisons.show', $comparison)
+            ->with('success', 'Comparison queued again.');
     }
 
     private function changeTypeFilter(Request $request): ?string

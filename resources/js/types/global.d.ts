@@ -4,6 +4,7 @@ import type { Auth } from '@/types/auth';
 /** The one-shot messages the server flashes to the next page. */
 export type Flash = {
     success: string | null;
+    error: string | null;
 };
 
 // Extend ImportMeta interface for Vite...
