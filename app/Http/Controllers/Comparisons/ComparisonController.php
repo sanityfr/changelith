@@ -6,15 +6,51 @@ use App\Enums\ChangeType;
 use App\Http\Controllers\Controller;
 use App\Models\Comparison;
 use App\Models\ComparisonResult;
+use App\Models\User;
+use App\Services\Changelith\ComparisonExportService;
 use App\Services\Changelith\ComparisonOutcomeBuilder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
-use Inertia\Response;
+use Inertia\Response as InertiaResponse;
 
-class ComparisonShowController extends Controller
+/**
+ * The stored-comparison screens: history, results, delete and export.
+ *
+ * The upload/configure/run wizard stays in its own controllers (it is a
+ * separate, stateful flow); these four actions all operate on an existing
+ * `Comparison` and share the same collaborators.
+ */
+class ComparisonController extends Controller
 {
-    public function __construct(private readonly ComparisonOutcomeBuilder $builder) {}
+    public function __construct(
+        private readonly ComparisonOutcomeBuilder $builder,
+        private readonly ComparisonExportService $exporter,
+    ) {}
+
+    /**
+     * The user's comparison history (P6): every comparison they have run,
+     * newest first, paginated, each linking through to its stored results.
+     */
+    public function index(Request $request): InertiaResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $comparisons = $user->comparisons()
+            ->latest()
+            ->paginate(10)
+            ->withQueryString()
+            ->through(fn (Comparison $comparison): array => $comparison->toListPayload());
+
+        return Inertia::render('Comparisons/Index', [
+            'comparisons' => $comparisons,
+        ]);
+    }
 
     /**
      * Step 5/6 — the summary and the per-record results (B8–B10).
@@ -22,7 +58,7 @@ class ComparisonShowController extends Controller
      * Results can be filtered by change type and searched by identifier, and
      * are paginated so a large comparison never ships thousands of rows at once.
      */
-    public function __invoke(Request $request, Comparison $comparison): Response
+    public function show(Request $request, Comparison $comparison): InertiaResponse
     {
         Gate::authorize('view', $comparison);
 
@@ -70,6 +106,44 @@ class ComparisonShowController extends Controller
             'columns' => $this->builder->columns($comparison),
             'results' => $results,
             'filters' => $filters,
+        ]);
+    }
+
+    /**
+     * Delete a comparison (P6): its archived uploads, its stored results
+     * (cascade) and the comparison row itself. Only the owner may do this.
+     */
+    public function destroy(Comparison $comparison): RedirectResponse
+    {
+        Gate::authorize('delete', $comparison);
+
+        Storage::disk('local')->deleteDirectory("comparisons/{$comparison->id}");
+
+        $comparison->delete();
+
+        return redirect()
+            ->route('comparisons.index')
+            ->with('success', 'Comparison deleted.');
+    }
+
+    /**
+     * Download the comparison's results as a CSV report (B11).
+     *
+     * The report is rebuilt from the stored results, so it is identical whether
+     * the user exports right after running or reopens the comparison later.
+     */
+    public function export(Comparison $comparison): HttpResponse
+    {
+        Gate::authorize('view', $comparison);
+
+        $outcome = $this->builder->build($comparison);
+        $csv = $this->exporter->export($outcome, $comparison->identifier_column);
+
+        $filename = (Str::slug($comparison->name) ?: 'changelith').'-comparison.csv';
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ]);
     }
 
