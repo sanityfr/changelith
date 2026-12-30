@@ -248,7 +248,14 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 - **Tests.** `tests/Feature/Comparisons/ComparisonSharingTest.php` covers link
   creation (and that creating it again keeps the same token), refusal for an
   unfinished or another user's comparison, revocation, guest access to the shared
-  page and its CSV, and the 404 for unknown or revoked tokens.
+  page and its CSV, and the 404 for unknown or revoked tokens, and the rate limit
+  on the public routes.
+- **Production deployment documentation (H2).** The README's new *Deployment*
+  section covers the production build, `migrate --force` and the two long-running
+  pieces the app needs: a supervised `queue:work` process (comparisons run on the
+  queue) and the `schedule:run` cron entry that prunes abandoned drafts. It also
+  records that route caching is skipped because the `/` route is a closure, and
+  that uploads stay on the private disk.
 
 ### Changed
 - **The in-progress panel now shows real progress (Phase Two, G3).** Where it
@@ -318,6 +325,9 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   read-only: the public page and its CSV download never expose the owner's run
   state (the failure reason or progress), and only the owner can create or revoke
   the link.
+- The public share routes — `/share/{token}` and its CSV download, the app's only
+  unauthenticated read surface — are rate limited to 60 requests a minute per IP
+  (H1, ADR-24).
 
 ---
 

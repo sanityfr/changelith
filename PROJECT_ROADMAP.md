@@ -167,6 +167,7 @@
 | ADR-21 | Number and date normalization are widened *behind the existing toggles* — no new options are added. `normalize_numbers` now strips a currency symbol, reads both `1,234.50` and `1.234,50` grouping, and treats an accounting `(1,234.50)` as negative; `normalize_dates` reads dotted `Y.m.d`, a two-digit year as 20xx, and reduces a timestamp to the day it falls on. A value is still only rewritten when a rule *clearly recognises* it; anything ambiguous is returned as-is | Real exports mix symbols, European decimals, accounting negatives, dotted dates, two-digit years and timestamps. Adding UI options for each would burden the user; widening the existing rules keeps the toggle count at four and lets `"$1,000"` equal `1000` and `2024-01-02 13:45` equal `2024-01-02` with no extra clicks. The conservative "recognise or leave alone" stance is unchanged | Accepted (2026-12-31) |
 | ADR-22 | Temporary-file cleanup removes only *abandoned* uploads: the daily `changelith:prune-drafts` command deletes `drafts/{uuid}` folders untouched for longer than `changelith.draft_retention_days` (default `7`, `CHANGELITH_DRAFT_RETENTION_DAYS`), taking each folder's last-modified time as its age. Finished comparisons keep their archived uploads; only folders a wizard never turned into a run are removed | Abandoned wizard drafts are the only files that accumulate without an owner — a run moves its files into the comparison's own folder, and deleting a comparison already removes theirs. Basing the age on the folder's mtime avoids adding a database column for data that has no row, and matches "untouched for N days". A multi-day default outlives any plausible session, so a draft still in use is never removed | Accepted (2026-12-31) |
 | ADR-23 | A comparison can be handed off with a **read-only public link**: a nullable, unique `share_token` on the row, minted by the owner and revocable at any time. A public `/share/{token}` route (registered *outside* the `auth` group) resolves the token to the same summary, filters, paginated results and CSV export the owner sees, and an unknown or revoked token is a `404`; only the owner may create or revoke the link, and only a `completed` run can be shared. The shared payload is built by `ComparisonPresenter`, which both screens use | The owner may need to show results to someone without an account, but comparisons are otherwise private (ADR-05, A8). An unguessable token grants read-only access to exactly one comparison and nothing more, and can be withdrawn without deleting anything. Reusing one payload keeps the owner's view and the public view from drifting, and no new dependency is added (ADR-02). No expiry: the owner revokes instead, which keeps the schema to one column | Accepted (2026-12-31) |
+| ADR-24 | The public share routes (G6) are **rate limited at 60 requests a minute per IP** (`throttle:60,1`), and the results page and the CSV download share one bucket. Nothing else changed: the owner's screens stay behind `auth`, and login keeps its own five-attempt limiter from `LoginRequest` | The share link is the app's only unauthenticated read surface, and its export rebuilds a whole CSV per request, so it is the one place an anonymous caller can consume real work. 60 a minute is far above what reading or paging through a comparison needs — even with the download sharing the bucket — while still bounding abuse. Keeping the value on the route group puts it next to the routes it protects; no other route needed a new limit | Accepted (2026-12-31) |
 
 ### 2.4 Completed Phases & Commit References
 
@@ -194,6 +195,7 @@
 | G4 – Advanced normalization (ADR-21) | `9b15f7e` | `CsvNormalizerService` widened behind the existing `normalize_numbers`/`normalize_dates` toggles (no new options): currency symbols, both grouping conventions, accounting negatives, dotted dates, two-digit years, timestamps reduced to their day; encoding detection was already satisfied by `CsvParserService::detectEncoding()` from C1–C2, so it needed no change; 157 tests green |
 | G5 – Scheduled draft cleanup (ADR-22) | `a87fc42` | `changelith:prune-drafts` command + `ComparisonDraftStore::pruneAbandoned()`, the `changelith.draft_retention_days` config (`CHANGELITH_DRAFT_RETENTION_DAYS`, default 7), scheduled daily; removes only abandoned `drafts/{uuid}` folders, never a finished comparison's archived uploads; 161 tests green |
 | G6 – Shareable read-only links (ADR-23) | `01843a4` | a nullable, unique `share_token` on `comparisons`; owner-only `share`/`unshare` actions and a `ComparisonPolicy::share` ability (only a `completed` run can be shared); a public, unauthenticated `/share/{token}` results page and CSV download that `404`s on an unknown or revoked token; the shared summary/columns/results payload extracted into `ComparisonPresenter` so the owner and public screens cannot drift; a share panel on the results screen and a standalone `Comparisons/Shared` page; 14 new tests, 175 green |
+| H1–H2 – Hardening & ops pass (ADR-24) | `1145284` | `throttle:60,1` on the public share route group (page and CSV download share one bucket), with a rate-limit test; README gains a `## Deployment` section (build, migrate, cache, supervised `queue:work`, `schedule:run` cron, private-uploads note); 176 tests green |
 
 ---
 
@@ -212,11 +214,34 @@ The MVP must ship before anything here starts. Items below are derived from the 
 
 > G1–G5 map directly to §8 (Performance & file handling) and §4 (edge cases) of the brief. G6 was a placeholder; its scope was confirmed as a shareable read-only link, with the "additional export targets" reading (Excel/PDF) deliberately left out to keep the no-new-dependency stance (ADR-02). With G6 complete, Phase Two's G1–G6 are all done.
 
+### 3.1 Hardening & Operations
+
+Verified gaps found after Phase Two closed — security and operability only, no new features.
+
+| ID | Item | Purpose | ADR | Status |
+| --- | --- | --- | --- | --- |
+| H1 | Rate limit the public share routes | Bound anonymous use of the app's only unauthenticated read surface — the `/share/{token}` results page and its CSV download | ADR-24 | Completed (`1145284`) |
+| H2 | Production deployment documentation | Record how the app runs in production: build, migrate, cache, a supervised queue worker and the scheduler that drives `changelith:prune-drafts` | — | Completed (`1145284`) |
+
+> Both items are self-contained and change nothing a user otherwise sees: H1 adds `throttle:60,1` to the share route group, H2 only documents the deployment steps in the README's new `## Deployment` section. With them complete, no backlog item remains.
+
 ---
 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-31 — H1–H2: Hardening & ops pass (rate-limited share routes & deployment docs)
+
+- **Why:** with Phase Two's G1–G6 all complete, a review of the shipped code found two real gaps rather than a new feature to build: the public `/share/{token}` route carried no rate limit, and the README had no production deployment guidance. Both were confirmed against the code before any change was made.
+- **Did:**
+  - **H1 — rate limit (ADR-24):** the public share group (`/share/{token}` and `/share/{token}/export`) now carries `throttle:60,1` — 60 requests a minute per IP, shared between the results page and the CSV download it offers. It is the app's only unauthenticated read surface and its export rebuilds a whole CSV per request, so it is the one place an anonymous caller can consume real work. The owner's screens stay behind `auth` and login keeps its own five-attempt limiter, so nothing else changed.
+  - **H2 — deployment docs:** the README gained a `## Deployment` section — production install and build, `.env`, `migrate --force`, `config:cache`/`view:cache` (with a note that route caching is deliberately skipped, since the `/` route is a closure), a supervisor program for `queue:work` (the worker that runs `RunComparison`, with `queue:restart` after deploys), the `schedule:run` cron entry that drives `changelith:prune-drafts`, and a note that uploads and results stay on the private disk.
+  - **Tests:** one new test in `tests/Feature/Comparisons/ComparisonSharingTest.php` proves the limit — the 61st request to a share page is a `429`, and the export shares the same bucket.
+- **Decisions:** ADR-24 — 60 requests a minute per IP on the share route group, the results page and the CSV download sharing one bucket. Kept on the route group so the value lives next to the routes it protects; no other route needed a new limit.
+- **Verification:** `php artisan test` → **176 passed (864 assertions)** · `vendor/bin/pint --test` clean (108 files) · `vendor/bin/phpstan analyse --memory-limit=1G` → no errors · `npm run types:check` clean · `npm run check` clean (38 files).
+- **Commit:** `1145284`
+- **Next task:** No backlog item remains — Phase Two's G1–G6 and the H1–H2 hardening pass are all complete. Any further work needs to be agreed with the maintainer before it starts.
 
 ### 2026-12-31 — G6: Shareable read-only links
 
