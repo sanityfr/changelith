@@ -176,6 +176,24 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   attempts, and deleting a comparison before it has run;
   `tests/Unit/ComparisonStatusTest.php` covers the enum. Export `409`s and the
   show-screen status/failure props are covered in the existing feature tests.
+- **Retries and back-off for queued comparisons (Phase Two, G2).** A comparison
+  that fails for a transient reason is now retried up to three times, waiting
+  15 seconds before the second attempt and 60 before the third, instead of
+  giving up on the first failure. A failure the files can never satisfy — a
+  missing, empty or repeated identifier — is recognised immediately and marked
+  failed with its reason, so the user is not made to wait through retries that
+  would reach the same answer. A comparison deleted while its job was still
+  waiting is quietly dropped.
+- **Re-run a failed comparison.** A comparison that failed can be run again from
+  its results screen with a single click: the archived uploads and the chosen
+  configuration are reused, and any partial results are cleared first. If the
+  scheduled cleanup has already removed the files, the screen says so and asks
+  for a fresh upload instead.
+- **Tests.** `tests/Feature/Comparisons/ComparisonRetryTest.php` covers the retry
+  route (owner-only access, the refusal when the uploads are gone, and that the
+  comparison is cleared and re-queued), and `ComparisonLifecycleTest` was
+  extended for the permanent-versus-transient failure split and the final
+  failure reason.
 
 ### Changed
 - **Comparisons now run in the background (ADR-17), which revisits ADR-04.**
@@ -199,7 +217,9 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 - The **"All comparisons"** navigation item now links to the comparison history
   instead of showing a disabled "Soon" placeholder.
 - One-shot feedback (such as "Comparison deleted.") is now shared from the server
-  and shown as a dismissible banner in `AppLayout`.
+  and shown as a dismissible banner in `AppLayout`. Error feedback uses the same
+  mechanism, so a message such as "the uploaded files are no longer stored" is
+  shown where the user is rather than being lost.
 - **Comparison controllers consolidated.** The comparison history, results, delete
   and export actions moved out of four single-purpose controllers
   (`ComparisonIndexController`, `ComparisonShowController`,

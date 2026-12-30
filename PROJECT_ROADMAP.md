@@ -162,6 +162,7 @@
 | ADR-16 | The stored-comparison screens (history, results, delete, export) share one `ComparisonController`; the upload/configure/run wizard keeps its own controllers | `index`/`show`/`destroy`/`export` all act on an existing `Comparison` and share the outcome-builder and export service, so one controller removes repetition; the wizard is a separate, stateful flow with different collaborators (draft store, preview, runner) and un-resourceful actions | Accepted (2026-12-30) |
 | ADR-17 | Comparisons run on the queue: `ComparisonRunner` splits into `start()` (request half — create the `pending` row and archive the uploads) and `execute()` (worker half — parse, compare, store, complete), owned by the `RunComparison` job. This revisits ADR-04 | The workload grows with file size, so it must not depend on the HTTP request lifetime; splitting the runner keeps the queue driver swappable and neither half knows how the other is triggered. The wizard's request still creates the row so the user is redirected to a real results URL | Accepted (2026-12-30) |
 | ADR-18 | The results screen renders three states from `comparisons.status`: an in-progress panel for `pending`/`processing`, a failed banner carrying `failure_reason` for `failed`, and the summary + results for `completed`. Export returns `409` until the comparison is completed | A queued comparison has no results to show, so the screen must not render an empty results table (or a "0 records" summary) as if it had run; one status value drives every screen instead of inferring state from empty results | Accepted (2026-12-30) |
+| ADR-19 | Failures are split by whether retrying could help: a `ComparisonException` (a configuration the files cannot satisfy) is recorded as `failed` inside the job, while a `CsvParseException` and unexpected errors bubble up so the queue retries (3 tries, back-off `[15, 60]` seconds) and `failed()` writes the final reason. A failed comparison can be re-queued from its results screen while its archived uploads are still on disk | Retrying a data problem burns three attempts to reach the same answer and delays the message the user needs, while retrying a transient read or worker failure is exactly what a queue is for. The retry reuses the stored uploads and configuration, so recovering from a failure costs one click instead of another upload | Accepted (2026-12-31) |
 
 ### 2.4 Completed Phases & Commit References
 
@@ -184,6 +185,7 @@
 | P8 – GitHub publication | `9b66c35` | README (features, stack, install & test, demo), `samples/` CSV pair, MIT `LICENSE`; demo verified to yield 1 added / 1 removed / 1 modified / 3 unchanged |
 | Controller consolidation (ADR-16) | `b01a942` | `ComparisonIndex`/`Show`/`Destroy`/`Export` controllers merged into one `ComparisonController`; routes, policies and behaviour unchanged; 129 tests green |
 | G1 – Queued comparison jobs (ADR-17, ADR-18) | `8dc4bd5` | `ComparisonStatus` enum, lifecycle migration (`compared_columns`, `failure_reason`, `status` default `pending`), `RunComparison` job, `ComparisonRunner::start()`/`execute()`, dispatch from the configure step, processing/failed UI, export `409` guard; 143 tests green |
+| G2 – Retries, back-off & failure recovery (ADR-19) | `e7fae54` | `RunComparison` retries three times with back-off `[15, 60]`, splits permanent (`ComparisonException` → `failed` in the job) from transient (`CsvParseException`/unexpected → bubble up, `failed()` records the reason) failures, drops itself when its comparison was deleted, and offers owner-only re-queue from the results screen while the uploads remain; error flash shared with the layout; 149 tests green |
 
 ---
 
@@ -194,7 +196,7 @@ The MVP must ship before anything here starts. Items below are derived from the 
 | ID | Feature | Purpose | Prerequisites | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
 | G1 | Queued comparison jobs (Laravel Jobs + queue worker) | Handle large files without HTTP timeouts | MVP (P5), queue config | High | Completed (`8dc4bd5`) |
-| G2 | Processing statuses & failure handling (`pending/processing/completed/failed`, retries) | Users can see and recover from long/failed runs | G1, D1 | High | Partial — statuses, failure reasons and the export guard shipped with G1; retries and back-off outstanding |
+| G2 | Processing statuses & failure handling (`pending/processing/completed/failed`, retries) | Users can see and recover from long/failed runs | G1, D1 | High | Completed (`e7fae54`) |
 | G3 | Real progress tracking (job progress, no fake percentages) | Honest feedback for long comparisons | G1, G2 | Medium | Not Started |
 | G4 | Advanced normalization (date formats, numeric representations, encoding detection) | Compare real-world dirty data correctly | MVP engine (P3) | Medium | Not Started |
 | G5 | Temporary file cleanup (scheduled) | Reclaim storage for old uploads/exports | P6, scheduler | Medium | Not Started |
@@ -207,6 +209,18 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-31 — G2: Retries, back-off and failure recovery
+
+- **Did:**
+  - **Retry policy:** `RunComparison` now takes `$tries = 3` and a `$backoff = [15, 60]` (seconds before the second and third attempt), so a transient failure is retried instead of dying on the first attempt.
+  - **Permanent vs. transient (ADR-19):** `handle()` catches a `ComparisonException` — a configuration the files can never satisfy, such as a missing/empty/repeated identifier — and turns it straight into a `failed` row, because re-running it would reach the same answer. A `CsvParseException` and any unexpected error are left to bubble up so the queue retries them; the `failed()` hook writes a readable reason once the attempts are gone. A comparison deleted while its job waited is dropped (`$deleteWhenMissingModels`) rather than recorded as a failure.
+  - **Recovery from the UI:** a `failed` comparison can be re-queued from its results screen. `ComparisonRunner::requeue()` clears any half-written results and returns the row to `pending`, and the `retry` action on `ComparisonController` re-dispatches the job — but only while both archived uploads are still on disk (`ComparisonRunner::uploadsExist()`), otherwise the user is told to upload the files again. `Show.vue` gained a "Try again" button and the layout now renders a shared `flash.error`.
+  - **Tests:** `tests/Feature/Comparisons/ComparisonRetryTest.php` covers the retry route (owner-only, refusal when the uploads are gone, results cleared and `pending` re-dispatched) and `ComparisonLifecycleTest` was extended for the permanent/transient split and the `failed()` reason.
+- **Decisions:** ADR-19 — split failures by whether retrying could help, so a data problem fails fast with the message the user needs while a transient read or worker failure is retried. The retry reuses the stored uploads and configuration, so recovering costs one click rather than a fresh upload. `$tries`/`$backoff` live on the job so the policy is visible in one place.
+- **Verification:** `php artisan test` → **149 passed (661 assertions)** · `npm run types:check` clean · `npm run build` clean · `vendor/bin/pint --test` clean · `vendor/bin/phpstan analyse --memory-limit=1G` → no errors.
+- **Commit:** `e7fae54`
+- **Next task:** G3 — real progress tracking (job progress, no fake percentages).
 
 ### 2026-12-31 — G1: Queued comparison jobs with a status lifecycle
 
