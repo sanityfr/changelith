@@ -194,8 +194,30 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   comparison is cleared and re-queued), and `ComparisonLifecycleTest` was
   extended for the permanent-versus-transient failure split and the final
   failure reason.
+- **Real progress for queued comparisons (Phase Two, G3).** A comparison that is
+  running now reports how far it has got in honest numbers: the step it is on
+  (comparing the records, or storing the results) and a count of rows read out
+  of the real total — the two files' row counts added together, known before the
+  work starts. Progress is written only every 500 rows, so a fast run makes a
+  handful of writes rather than one per record, and it is cleared the moment the
+  run finishes, fails or is re-queued. The results screen shows the count and a
+  progress bar while a comparison is in flight — and refreshes itself every two
+  seconds — falling back to the plain "in progress" message until the first real
+  count arrives. It never shows a made-up percentage.
+- **Tests.** `tests/Unit/ComparisonPhaseTest.php` and
+  `tests/Unit/Services/ComparisonProgressTest.php` cover the new phase enum and
+  that every row of both files is reported once with the correct total,
+  `ComparisonShowTest` covers the progress a run exposes (and that a settled run
+  reports none), and `ComparisonLifecycleTest` asserts progress is cleared once
+  a worker completes.
 
 ### Changed
+- **The in-progress panel now shows real progress (Phase Two, G3).** Where it
+  previously showed only a status message and a Refresh button, the results
+  screen now shows the current step with a row count and a progress bar while a
+  comparison is running, and polls for updates on its own (every two seconds,
+  while the comparison is `pending` or `processing`). Nothing is shown until a
+  real count exists, so the panel never guesses.
 - **Comparisons now run in the background (ADR-17), which revisits ADR-04.**
   Running a comparison returns as soon as its `pending` row exists, and the
   results screen shows the in-progress state until a worker finishes. The run

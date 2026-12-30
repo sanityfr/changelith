@@ -163,6 +163,7 @@
 | ADR-17 | Comparisons run on the queue: `ComparisonRunner` splits into `start()` (request half — create the `pending` row and archive the uploads) and `execute()` (worker half — parse, compare, store, complete), owned by the `RunComparison` job. This revisits ADR-04 | The workload grows with file size, so it must not depend on the HTTP request lifetime; splitting the runner keeps the queue driver swappable and neither half knows how the other is triggered. The wizard's request still creates the row so the user is redirected to a real results URL | Accepted (2026-12-30) |
 | ADR-18 | The results screen renders three states from `comparisons.status`: an in-progress panel for `pending`/`processing`, a failed banner carrying `failure_reason` for `failed`, and the summary + results for `completed`. Export returns `409` until the comparison is completed | A queued comparison has no results to show, so the screen must not render an empty results table (or a "0 records" summary) as if it had run; one status value drives every screen instead of inferring state from empty results | Accepted (2026-12-30) |
 | ADR-19 | Failures are split by whether retrying could help: a `ComparisonException` (a configuration the files cannot satisfy) is recorded as `failed` inside the job, while a `CsvParseException` and unexpected errors bubble up so the queue retries (3 tries, back-off `[15, 60]` seconds) and `failed()` writes the final reason. A failed comparison can be re-queued from its results screen while its archived uploads are still on disk | Retrying a data problem burns three attempts to reach the same answer and delays the message the user needs, while retrying a transient read or worker failure is exactly what a queue is for. The retry reuses the stored uploads and configuration, so recovering from a failure costs one click instead of another upload | Accepted (2026-12-31) |
+| ADR-20 | Progress is *reported*, never estimated: a `ComparisonPhase` (`comparing`, `storing`, `null` while preparing) names the current step, and `progress_current`/`progress_total` carry counts of rows actually read — the total being `old.rowCount() + new.rowCount()`, known before the work starts. The `ComparisonRunner` writes the row at most once per `PROGRESS_STEP = 500` rows (and always at the end of a phase), and clears all three columns once the run settles; the UI shows the plain status while the phase is `null` | A long run needs honest feedback, but a fabricated percentage or a database write per record would betray the "no hidden behaviour" stance. Counting rows as they are normalized makes the total real from the first report, throttling trades a little resolution for far fewer writes, and clearing on settle means "no progress shown" always means "not running" | Accepted (2026-12-31) |
 
 ### 2.4 Completed Phases & Commit References
 
@@ -186,6 +187,7 @@
 | Controller consolidation (ADR-16) | `b01a942` | `ComparisonIndex`/`Show`/`Destroy`/`Export` controllers merged into one `ComparisonController`; routes, policies and behaviour unchanged; 129 tests green |
 | G1 – Queued comparison jobs (ADR-17, ADR-18) | `8dc4bd5` | `ComparisonStatus` enum, lifecycle migration (`compared_columns`, `failure_reason`, `status` default `pending`), `RunComparison` job, `ComparisonRunner::start()`/`execute()`, dispatch from the configure step, processing/failed UI, export `409` guard; 143 tests green |
 | G2 – Retries, back-off & failure recovery (ADR-19) | `e7fae54` | `RunComparison` retries three times with back-off `[15, 60]`, splits permanent (`ComparisonException` → `failed` in the job) from transient (`CsvParseException`/unexpected → bubble up, `failed()` records the reason) failures, drops itself when its comparison was deleted, and offers owner-only re-queue from the results screen while the uploads remain; error flash shared with the layout; 149 tests green |
+| G3 – Real progress tracking (ADR-20) | `5041ea2` | `ComparisonPhase` enum, progress migration (`progress_phase`/`progress_current`/`progress_total`), a progress callback threaded through `ComparisonService` (total = both files' row counts, known up front), throttled writes in `ComparisonRunner` every 500 rows and cleared once a run settles, results screen shows the real count and auto-polls while a run is in flight; 155 tests green |
 
 ---
 
@@ -197,7 +199,7 @@ The MVP must ship before anything here starts. Items below are derived from the 
 | --- | --- | --- | --- | --- | --- |
 | G1 | Queued comparison jobs (Laravel Jobs + queue worker) | Handle large files without HTTP timeouts | MVP (P5), queue config | High | Completed (`8dc4bd5`) |
 | G2 | Processing statuses & failure handling (`pending/processing/completed/failed`, retries) | Users can see and recover from long/failed runs | G1, D1 | High | Completed (`e7fae54`) |
-| G3 | Real progress tracking (job progress, no fake percentages) | Honest feedback for long comparisons | G1, G2 | Medium | Not Started |
+| G3 | Real progress tracking (job progress, no fake percentages) | Honest feedback for long comparisons | G1, G2 | Medium | Completed (`5041ea2`) |
 | G4 | Advanced normalization (date formats, numeric representations, encoding detection) | Compare real-world dirty data correctly | MVP engine (P3) | Medium | Not Started |
 | G5 | Temporary file cleanup (scheduled) | Reclaim storage for old uploads/exports | P6, scheduler | Medium | Not Started |
 | G6 | Comparison report sharing / additional export targets | Let users hand off results beyond CSV | P6, ADR review | Low | Not Started |
@@ -209,6 +211,19 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-31 — G3: Real progress tracking for queued comparisons
+
+- **Did:**
+  - **A step, not a guess (ADR-20):** added the `App\Enums\ComparisonPhase` enum (`comparing`, `storing`) and a migration adding `progress_phase` (nullable string), `progress_current` and `progress_total` (unsigned integers, default `0`) to `comparisons`. A `null` phase means the run has not started counting yet, so the screen shows the plain status rather than a made-up number.
+  - **Real counts (engine):** `ComparisonService::compare()` now takes an optional `(callable(int,int): void) $onProgress`. The total is `old.rowCount() + new.rowCount()`, known before the loops run, and `keyedRows()` reports one row as it reads it — before any identifier can be rejected — so the count matches the rows actually read and the final report always equals the total.
+  - **Throttled writes (runner):** `ComparisonRunner::reportProgress()` records the phase and counts only every `PROGRESS_STEP = 500` rows (and always on the last row of a phase); `execute()` reports `Comparing` during the match and `storeResults()` reports `Storing` as chunks are inserted, then `execute()` clears all three columns when it marks the run `completed`. `requeue()` and `RunComparison::markFailed()` clear them too, so a settled run never leaves stale progress behind.
+  - **Honest UI:** the results screen receives `progress_phase`/`progress_current`/`progress_total`; `Show.vue` derives `percent` only from those real counts, renders a `role="progressbar"` bar with an `aria-valuenow`/`valuemin`/`valuemax` while a phase is known, and falls back to the plain "in progress" message while the phase is `null`. It polls every two seconds **only** while the comparison is `pending`/`processing`, and stops when it settles or the component unmounts.
+  - **Tests:** `tests/Unit/ComparisonPhaseTest.php` (the enum's cases round-trip), `tests/Unit/Services/ComparisonProgressTest.php` (every row of both files is reported once, the total is correct from the first report, and a row is still counted before its identifier throws), plus show-screen cases for an in-progress run's counts and a settled run reporting none, and progress-clearing asserted after a worker completes.
+- **Decisions:** ADR-20 — report progress from real row counts, never estimate; write at most once per 500 rows and clear once the run settles, so "no progress shown" always means "not running". Existing lifecycle/export/retry behaviour is untouched: the extra writes only add `updated` events, so `ComparisonLifecycleTest`'s status-watcher now records only actual status changes.
+- **Verification:** `php artisan test` → **155 passed (700 assertions)** · `npm run types:check` clean · `npm run build` clean · `vendor/bin/pint --test` clean (102 files) · `vendor/bin/phpstan analyse --memory-limit=1G` → no errors · `npm run check` clean (36 files).
+- **Commit:** `5041ea2`
+- **Next task:** G4 — advanced normalization (date formats, numeric representations, encoding detection), or G5 (scheduled temporary file cleanup) — whichever is confirmed next.
 
 ### 2026-12-31 — G2: Retries, back-off and failure recovery
 
