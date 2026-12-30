@@ -2,6 +2,7 @@
 
 namespace App\Services\Changelith;
 
+use App\Enums\ComparisonPhase;
 use App\Enums\ComparisonStatus;
 use App\Models\Comparison;
 use App\Models\ComparisonResult;
@@ -25,6 +26,9 @@ final class ComparisonRunner
 {
     /** How many result rows are inserted per statement. */
     private const INSERT_CHUNK = 500;
+
+    /** How many records may pass before progress is written to the row (G3). */
+    private const PROGRESS_STEP = 500;
 
     /** The disk the archived uploads live on (ADR-05). */
     private const DISK = 'local';
@@ -86,6 +90,9 @@ final class ComparisonRunner
             $comparison->identifier_column,
             NormalizationOptions::fromArray($comparison->comparison_options),
             $comparison->compared_columns,
+            function (int $current, int $total) use ($comparison): void {
+                $this->reportProgress($comparison, ComparisonPhase::Comparing, $current, $total);
+            },
         );
 
         $this->storeResults($comparison, $outcome);
@@ -93,6 +100,9 @@ final class ComparisonRunner
         $comparison->update([
             'status' => ComparisonStatus::Completed,
             'failure_reason' => null,
+            'progress_phase' => null,
+            'progress_current' => 0,
+            'progress_total' => 0,
             'total_added' => $outcome->summary->added,
             'total_removed' => $outcome->summary->removed,
             'total_modified' => $outcome->summary->modified,
@@ -131,6 +141,27 @@ final class ComparisonRunner
         $comparison->update([
             'status' => ComparisonStatus::Pending,
             'failure_reason' => null,
+            'progress_phase' => null,
+            'progress_current' => 0,
+            'progress_total' => 0,
+        ]);
+    }
+
+    /**
+     * Record how far the run has got (G3), flushed only every
+     * {@see self::PROGRESS_STEP} rows (and always on the last of a phase) so a
+     * fast loop does not write one row per record.
+     */
+    private function reportProgress(Comparison $comparison, ComparisonPhase $phase, int $current, int $total): void
+    {
+        if ($current !== $total && $current % self::PROGRESS_STEP !== 0) {
+            return;
+        }
+
+        $comparison->update([
+            'progress_phase' => $phase,
+            'progress_current' => $current,
+            'progress_total' => $total,
         ]);
     }
 
@@ -149,8 +180,15 @@ final class ComparisonRunner
 
     private function storeResults(Comparison $comparison, ComparisonOutcome $outcome): void
     {
+        $total = count($outcome->differences);
+
+        if ($total > 0) {
+            $this->reportProgress($comparison, ComparisonPhase::Storing, 0, $total);
+        }
+
         $now = now();
         $chunk = [];
+        $stored = 0;
 
         foreach ($outcome->differences as $difference) {
             $chunk[] = [
@@ -169,11 +207,15 @@ final class ComparisonRunner
             if (count($chunk) === self::INSERT_CHUNK) {
                 ComparisonResult::insert($chunk);
                 $chunk = [];
+                $stored += self::INSERT_CHUNK;
+                $this->reportProgress($comparison, ComparisonPhase::Storing, $stored, $total);
             }
         }
 
         if ($chunk !== []) {
             ComparisonResult::insert($chunk);
+            $stored += count($chunk);
+            $this->reportProgress($comparison, ComparisonPhase::Storing, $stored, $total);
         }
     }
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ComparisonPhase;
 use App\Enums\ComparisonStatus;
 use App\Models\Comparison;
 use App\Models\ComparisonResult;
@@ -126,5 +127,41 @@ test('results are paginated', function () {
             ->has('results.data', 25)
             ->where('results.total', 30)
             ->where('results.last_page', 2)
+        );
+});
+
+test('an in-progress comparison is shown with its real progress counts', function () {
+    $user = User::factory()->create();
+    $comparison = Comparison::factory()->for($user)->create([
+        'status' => ComparisonStatus::Processing,
+        'progress_phase' => ComparisonPhase::Comparing,
+        'progress_current' => 500,
+        'progress_total' => 1200,
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('comparisons.show', $comparison))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Comparisons/Show')
+            ->where('comparison.progress_phase', 'comparing')
+            ->where('comparison.progress_current', 500)
+            ->where('comparison.progress_total', 1200)
+        );
+});
+
+test('a settled comparison reports no progress', function () {
+    $user = User::factory()->create();
+    $comparison = Comparison::factory()->for($user)->create([
+        'status' => ComparisonStatus::Completed,
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('comparisons.show', $comparison))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('comparison.progress_phase', null)
+            ->where('comparison.progress_current', 0)
+            ->where('comparison.progress_total', 0)
         );
 });

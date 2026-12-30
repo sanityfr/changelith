@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
 
 import ComparisonFilters from '@/components/comparison/ComparisonFilters.vue';
 import ComparisonResultsTable from '@/components/comparison/ComparisonResultsTable.vue';
@@ -9,6 +9,7 @@ import ComparisonSummaryCards from '@/components/comparison/ComparisonSummaryCar
 import AppLayout from '@/layouts/AppLayout.vue';
 import type {
     ChangeType,
+    ComparisonPhase,
     ComparisonResultRow,
     ComparisonStatus,
     Paginated,
@@ -21,6 +22,9 @@ const props = defineProps<{
         identifier_column: string;
         status: ComparisonStatus;
         failure_reason: string | null;
+        progress_phase: ComparisonPhase | null;
+        progress_current: number;
+        progress_total: number;
         old_file_name: string;
         new_file_name: string;
         total_added: number;
@@ -42,12 +46,43 @@ const exportUrl = computed(() => `/comparisons/${props.comparison.id}/export`);
 /** Results, summary and export only mean anything once the worker has run. */
 const isCompleted = computed(() => props.comparison.status === 'completed');
 const isFailed = computed(() => props.comparison.status === 'failed');
+const isProcessing = computed(() => !isCompleted.value && !isFailed.value);
 
 const statusMessage = computed(() =>
     props.comparison.status === 'pending'
         ? 'Your comparison is queued and will start shortly.'
         : 'Your files are being compared now.',
 );
+
+/**
+ * Real progress for a running comparison (G3). The worker reports the step it
+ * is on and the rows it has handled, so this shows true counts — never a
+ * percentage invented on the client. Before any count exists the phase is
+ * `null` and only a plain status line is shown.
+ */
+const progress = computed(() => {
+    const total = props.comparison.progress_total;
+    const current = props.comparison.progress_current;
+
+    if (props.comparison.progress_phase === null || total === 0) {
+        return {
+            label: null as string | null,
+            current: 0,
+            total: 0,
+            percent: 0,
+        };
+    }
+
+    return {
+        label:
+            props.comparison.progress_phase === 'storing'
+                ? 'Storing results'
+                : 'Comparing records',
+        current,
+        total,
+        percent: Math.min(100, Math.round((current / total) * 100)),
+    };
+});
 
 const total = computed(
     () =>
@@ -122,6 +157,36 @@ function refresh(): void {
 function retry(): void {
     router.post(`/comparisons/${props.comparison.id}/retry`);
 }
+
+/**
+ * Poll while the comparison is still running, so its progress and its final
+ * state appear on their own and the user does not have to press Refresh. The
+ * interval stops the moment the run settles or the screen is left.
+ */
+let poller: number | undefined;
+
+function stopPolling(): void {
+    if (poller === undefined) {
+        return;
+    }
+
+    window.clearInterval(poller);
+    poller = undefined;
+}
+
+function startPolling(): void {
+    poller ??= window.setInterval(refresh, 2000);
+}
+
+onMounted(() => {
+    if (isProcessing.value) {
+        startPolling();
+    }
+});
+
+watch(isProcessing, (active) => (active ? startPolling() : stopPolling()));
+
+onBeforeUnmount(stopPolling);
 </script>
 
 <template>
@@ -205,11 +270,41 @@ function retry(): void {
                     />
                 </svg>
 
-                <div>
+                <div class="w-full max-w-sm">
                     <p class="text-sm font-medium text-ink">
                         Comparison in progress
                     </p>
-                    <p class="mt-1 text-sm text-muted">{{ statusMessage }}</p>
+
+                    <!--
+                        Once the worker has a real count, show it — a true
+                        current/total, never a client-side guess (G3).
+                    -->
+                    <template v-if="progress.label">
+                        <div
+                            class="mt-3 flex items-center justify-between text-xs text-muted"
+                        >
+                            <span>{{ progress.label }}</span>
+                            <span>
+                                {{ progress.current.toLocaleString() }} /
+                                {{ progress.total.toLocaleString() }}
+                            </span>
+                        </div>
+                        <div
+                            class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-canvas"
+                            role="progressbar"
+                            :aria-valuenow="progress.current"
+                            :aria-valuemin="0"
+                            :aria-valuemax="progress.total"
+                        >
+                            <div
+                                class="h-full rounded-full bg-primary transition-all duration-500"
+                                :style="{ width: `${progress.percent}%` }"
+                            />
+                        </div>
+                    </template>
+                    <p v-else class="mt-1 text-sm text-muted">
+                        {{ statusMessage }}
+                    </p>
                 </div>
 
                 <button

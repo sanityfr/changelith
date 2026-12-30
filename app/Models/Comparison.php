@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ComparisonPhase;
 use App\Enums\ComparisonStatus;
 use Database\Factories\ComparisonFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,6 +19,9 @@ use Illuminate\Support\Carbon;
  * @property string $identifier_column
  * @property ComparisonStatus $status
  * @property string|null $failure_reason
+ * @property ComparisonPhase|null $progress_phase
+ * @property int $progress_current
+ * @property int $progress_total
  * @property array<string, mixed> $comparison_options
  * @property list<string>|null $compared_columns
  * @property string $old_file_name
@@ -37,6 +41,9 @@ use Illuminate\Support\Carbon;
     'identifier_column',
     'status',
     'failure_reason',
+    'progress_phase',
+    'progress_current',
+    'progress_total',
     'comparison_options',
     'compared_columns',
     'old_file_name',
@@ -62,8 +69,11 @@ class Comparison extends Model
     {
         return [
             'status' => ComparisonStatus::class,
+            'progress_phase' => ComparisonPhase::class,
             'comparison_options' => 'array',
             'compared_columns' => 'array',
+            'progress_current' => 'integer',
+            'progress_total' => 'integer',
             'total_added' => 'integer',
             'total_removed' => 'integer',
             'total_modified' => 'integer',

@@ -8,6 +8,13 @@ export type ComparisonStatus =
     | 'completed'
     | 'failed';
 
+/**
+ * Mirrors the server's `ComparisonPhase` enum (`app/Enums/ComparisonPhase.php`):
+ * the step a queued run is currently on, shown alongside real row counts (G3).
+ * A `null` phase means the run is still preparing and has no counter yet.
+ */
+export type ComparisonPhase = 'comparing' | 'storing';
+
 /** The persisted shape of `comparisons.comparison_options` (see `NormalizationOptions`). */
 export type ComparisonOptions = {
     trim_whitespace: boolean;

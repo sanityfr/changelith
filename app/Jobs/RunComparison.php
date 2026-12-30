@@ -81,6 +81,9 @@ final class RunComparison implements ShouldQueue
         $this->comparison->update([
             'status' => ComparisonStatus::Failed,
             'failure_reason' => $reason,
+            'progress_phase' => null,
+            'progress_current' => 0,
+            'progress_total' => 0,
         ]);
     }
 }

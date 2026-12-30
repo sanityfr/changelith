@@ -76,8 +76,12 @@ test('the job marks the comparison processing before completing it', function ()
 
     $statuses = [];
 
+    // Progress writes update the row too (G3), so only a real status change
+    // counts as a lifecycle step.
     Comparison::updated(function (Comparison $updated) use (&$statuses): void {
-        $statuses[] = $updated->status;
+        if ($updated->wasChanged('status')) {
+            $statuses[] = $updated->status;
+        }
     });
 
     (new RunComparison($comparison))->handle(app(ComparisonRunner::class));
@@ -101,6 +105,9 @@ test('the worker completes a queued comparison and stores its results', function
 
     expect($comparison->status)->toBe(ComparisonStatus::Completed)
         ->and($comparison->failure_reason)->toBeNull()
+        ->and($comparison->progress_phase)->toBeNull()
+        ->and($comparison->progress_current)->toBe(0)
+        ->and($comparison->progress_total)->toBe(0)
         ->and($comparison->total_modified)->toBe(1)
         ->and($comparison->total_removed)->toBe(1)
         ->and($comparison->total_added)->toBe(1)

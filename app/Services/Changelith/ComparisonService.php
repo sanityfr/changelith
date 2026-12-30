@@ -20,6 +20,7 @@ final class ComparisonService
 
     /**
      * @param  list<string>|null  $columns  Columns to compare; null means every column except the identifier.
+     * @param  (callable(int, int): void)|null  $onProgress  Called as the rows are normalized, with the number of rows read so far and the total across both files.
      *
      * @throws ComparisonException when the identifier column is missing, or its values are empty or repeated.
      */
@@ -29,6 +30,7 @@ final class ComparisonService
         string $identifierColumn,
         NormalizationOptions $options,
         ?array $columns = null,
+        ?callable $onProgress = null,
     ): ComparisonOutcome {
         $oldIdentifierIndex = $old->indexOf($identifierColumn);
         $newIdentifierIndex = $new->indexOf($identifierColumn);
@@ -39,8 +41,18 @@ final class ComparisonService
 
         $columns ??= $this->resolveColumns($old, $new, $identifierColumn);
 
-        $oldRows = $this->keyedRows($old, $oldIdentifierIndex, $columns, $options);
-        $newRows = $this->keyedRows($new, $newIdentifierIndex, $columns, $options);
+        // Every row of both files is normalized once, so the total is known
+        // before the work begins — real counts, not an estimate (G3).
+        $total = $old->rowCount() + $new->rowCount();
+        $processed = 0;
+
+        $report = $onProgress === null ? null : function (int $rows) use (&$processed, $total, $onProgress): void {
+            $processed += $rows;
+            $onProgress($processed, $total);
+        };
+
+        $oldRows = $this->keyedRows($old, $oldIdentifierIndex, $columns, $options, $report);
+        $newRows = $this->keyedRows($new, $newIdentifierIndex, $columns, $options, $report);
 
         $differences = [];
 
@@ -89,6 +101,7 @@ final class ComparisonService
      * compared value along the way.
      *
      * @param  list<string>  $columns
+     * @param  (callable(int): void)|null  $report  Called once per row as it is read (G3 progress).
      * @return array<string, array<string, string|null>>
      *
      * @throws ComparisonException when an identifier is empty or repeated.
@@ -98,6 +111,7 @@ final class ComparisonService
         int $identifierIndex,
         array $columns,
         NormalizationOptions $options,
+        ?callable $report = null,
     ): array {
         $columnIndexes = [];
 
@@ -110,6 +124,12 @@ final class ComparisonService
         $duplicates = [];
 
         foreach ($csv->rows as $offset => $row) {
+            // Count the row before anything can skip it, so the progress total
+            // matches the rows actually read (G3).
+            if ($report !== null) {
+                $report(1);
+            }
+
             $key = $this->normalizer->normalize($row[$identifierIndex] ?? null, $options);
 
             if ($key === null) {
