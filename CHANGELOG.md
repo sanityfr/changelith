@@ -150,8 +150,44 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   are committed yet.
 - **MIT license.** Added a `LICENSE` file (MIT), matching the declaration in
   `composer.json`, so the project can be published.
+- **Queued comparisons (Phase Two, G1).** Running a comparison no longer happens
+  inside the HTTP request: the run step creates the comparison, archives both
+  uploads under it and dispatches a `RunComparison` job (`app/Jobs`), so a worker
+  does the parsing and comparing and a large file cannot time out the request.
+  `ComparisonRunner` is split into `start()` (the request half) and `execute()`
+  (the worker half); the two halves never call each other, so the queue driver
+  stays swappable. `composer dev` already runs a queue listener, so no new
+  infrastructure was needed.
+- **`ComparisonStatus` enum and lifecycle columns.** A comparison now carries a
+  real status — `pending`, `processing`, `completed`, `failed` — plus the reason
+  it failed and the set of columns it compared. The enum exposes `label()` and
+  `isInProgress()`; the migration adds `compared_columns` and `failure_reason` and
+  changes `status`'s default from `completed` to `pending`, and the model casts it.
+- **Processing and failure states in the UI.** The results screen for a
+  comparison that has not finished shows a "Comparison in progress" panel with a
+  Refresh action (never a fake percentage), and a failed comparison shows a banner
+  with the reason it failed and a link to start a new comparison. The comparison
+  history and the dashboard's recent list badge anything that is not `completed`
+  and show a dash instead of `+0 −0 ~0` for a row that has not run yet.
+- **Tests for the queued lifecycle.** `tests/Feature/Comparisons/ComparisonLifecycleTest.php`
+  covers the dispatch and the `pending` row, the `processing → completed`
+  transition, results being stored by the worker, a comparison failing when an
+  archived upload cannot be read, the generic reason used when a job exhausts its
+  attempts, and deleting a comparison before it has run;
+  `tests/Unit/ComparisonStatusTest.php` covers the enum. Export `409`s and the
+  show-screen status/failure props are covered in the existing feature tests.
 
 ### Changed
+- **Comparisons now run in the background (ADR-17), which revisits ADR-04.**
+  Running a comparison returns as soon as its `pending` row exists, and the
+  results screen shows the in-progress state until a worker finishes. The run
+  step no longer waits for the comparing to happen, and the identifier rules are
+  still checked on the form before anything is queued, so a bad identifier column
+  is rejected immediately rather than failing in the background.
+- **Exporting a comparison that has not finished now returns `409`.** A queued
+  comparison has nothing to export, so the export link is hidden until the status
+  is `completed` and the route refuses the request rather than handing back an
+  empty CSV.
 - **App shell.** `AppLayout` — a sidebar + header layout with an off-canvas
   mobile nav, active-item highlighting, and a "Soon" state for routes that do
   not exist yet. The dashboard now renders inside it with an empty state.

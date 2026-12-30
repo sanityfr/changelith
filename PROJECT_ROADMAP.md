@@ -160,6 +160,8 @@
 | ADR-14 | The dashboard recent list and the history index share a single `Comparison::toListPayload()` shape, and the server flashes one-shot messages through a `flash` shared prop | Both list screens describe a comparison the same way, so they cannot drift; a single shared prop means any screen can show a post-action message without each controller repeating it | Accepted (2026-12-30) |
 | ADR-15 | Below the `sm` breakpoint, data tables render as stacked cards rather than shrinking or horizontally scrolling a wide table | A narrow table either squashes unreadably or forces sideways scrolling; cards keep every value legible on a phone while the table stays for wider screens | Accepted (2026-12-30) |
 | ADR-16 | The stored-comparison screens (history, results, delete, export) share one `ComparisonController`; the upload/configure/run wizard keeps its own controllers | `index`/`show`/`destroy`/`export` all act on an existing `Comparison` and share the outcome-builder and export service, so one controller removes repetition; the wizard is a separate, stateful flow with different collaborators (draft store, preview, runner) and un-resourceful actions | Accepted (2026-12-30) |
+| ADR-17 | Comparisons run on the queue: `ComparisonRunner` splits into `start()` (request half — create the `pending` row and archive the uploads) and `execute()` (worker half — parse, compare, store, complete), owned by the `RunComparison` job. This revisits ADR-04 | The workload grows with file size, so it must not depend on the HTTP request lifetime; splitting the runner keeps the queue driver swappable and neither half knows how the other is triggered. The wizard's request still creates the row so the user is redirected to a real results URL | Accepted (2026-12-30) |
+| ADR-18 | The results screen renders three states from `comparisons.status`: an in-progress panel for `pending`/`processing`, a failed banner carrying `failure_reason` for `failed`, and the summary + results for `completed`. Export returns `409` until the comparison is completed | A queued comparison has no results to show, so the screen must not render an empty results table (or a "0 records" summary) as if it had run; one status value drives every screen instead of inferring state from empty results | Accepted (2026-12-30) |
 
 ### 2.4 Completed Phases & Commit References
 
@@ -181,6 +183,7 @@
 | P7 – Quality & polish | `26a814f` | Export & security tests (F3–F5), mobile card layouts for the history and results tables (E8); 129 tests green |
 | P8 – GitHub publication | `9b66c35` | README (features, stack, install & test, demo), `samples/` CSV pair, MIT `LICENSE`; demo verified to yield 1 added / 1 removed / 1 modified / 3 unchanged |
 | Controller consolidation (ADR-16) | `b01a942` | `ComparisonIndex`/`Show`/`Destroy`/`Export` controllers merged into one `ComparisonController`; routes, policies and behaviour unchanged; 129 tests green |
+| G1 – Queued comparison jobs (ADR-17, ADR-18) | `8dc4bd5` | `ComparisonStatus` enum, lifecycle migration (`compared_columns`, `failure_reason`, `status` default `pending`), `RunComparison` job, `ComparisonRunner::start()`/`execute()`, dispatch from the configure step, processing/failed UI, export `409` guard; 143 tests green |
 
 ---
 
@@ -190,8 +193,8 @@ The MVP must ship before anything here starts. Items below are derived from the 
 
 | ID | Feature | Purpose | Prerequisites | Priority | Status |
 | --- | --- | --- | --- | --- | --- |
-| G1 | Queued comparison jobs (Laravel Jobs + queue worker) | Handle large files without HTTP timeouts | MVP (P5), queue config | High | Not Started |
-| G2 | Processing statuses & failure handling (`pending/processing/completed/failed`, retries) | Users can see and recover from long/failed runs | G1, D1 | High | Not Started |
+| G1 | Queued comparison jobs (Laravel Jobs + queue worker) | Handle large files without HTTP timeouts | MVP (P5), queue config | High | Completed (`8dc4bd5`) |
+| G2 | Processing statuses & failure handling (`pending/processing/completed/failed`, retries) | Users can see and recover from long/failed runs | G1, D1 | High | Partial — statuses, failure reasons and the export guard shipped with G1; retries and back-off outstanding |
 | G3 | Real progress tracking (job progress, no fake percentages) | Honest feedback for long comparisons | G1, G2 | Medium | Not Started |
 | G4 | Advanced normalization (date formats, numeric representations, encoding detection) | Compare real-world dirty data correctly | MVP engine (P3) | Medium | Not Started |
 | G5 | Temporary file cleanup (scheduled) | Reclaim storage for old uploads/exports | P6, scheduler | Medium | Not Started |
@@ -204,6 +207,19 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-31 — G1: Queued comparison jobs with a status lifecycle
+
+- **Did:**
+  - **Status lifecycle (G1 + the statuses half of G2):** added the `App\Enums\ComparisonStatus` enum (`pending`, `processing`, `completed`, `failed`, with `label()` and `isInProgress()`), a migration adding `compared_columns` and `failure_reason` and flipping `status`'s default from `completed` to `pending`, and the matching model cast, `@property` types, `#[Fillable]` entries and `toListPayload()` field.
+  - **Request half:** `ComparisonRunner::start()` now creates the `pending` comparison row, records the chosen `compared_columns` and the normalization options, archives both uploads under `comparisons/{id}` and forgets the draft. `ComparisonConfigureController::store()` calls it and dispatches `RunComparison`, then redirects to the results URL as before.
+  - **Worker half:** `ComparisonRunner::execute()` parses the archived files, compares them, inserts the results in chunks and marks the row `completed` with its totals (or clears `failure_reason` on a re-run).
+  - **The job:** `app/Jobs/RunComparison.php` sets `processing`, calls `execute()`, turns a `ComparisonException`/`CsvParseException` into a `failed` row carrying the message, and adds a `failed()` hook for a generic reason when attempts are exhausted. `$tries = 1` — retries are G2.
+  - **Screens (ADR-18):** the results screen renders an in-progress panel (with a manual Refresh) for `pending`/`processing`, a failed banner carrying `failure_reason` for `failed`, and the summary/filters/results only for `completed`; the export button and the export route are gated on `completed` (the route returns `409`). The history/dashboard table gained a `ComparisonStatusBadge` that flags anything that is not `completed`, and shows a dash instead of `+0 −0 ~0` for a row that has not run.
+- **Decisions:** ADR-17 (queue the comparison, revisit ADR-04) and ADR-18 (one status value drives the screens). The request still creates the row so the user lands on a real results URL, and the identifier rules stay in `ValidIdentifierColumn` — they already run in `RunComparisonRequest` before the controller, so they remain synchronous and their tests were untouched. Honest caveat recorded: `ValidIdentifierColumn` parses both files on the request path, so a queued run parses each file twice (once to validate, once in the worker). No queue infrastructure work was needed: `jobs` already exists, the default connection is `database`, and `composer dev` already runs `php artisan queue:listen`.
+- **Verification:** `php artisan test` → **143 passed (644 assertions)** · `npm run types:check` clean · `npm run build` clean · `vendor/bin/pint --test` clean (97 files) · `vendor/bin/phpstan analyse --memory-limit=1G` → no errors · `npm run check` clean. New tests: `tests/Feature/Comparisons/ComparisonLifecycleTest.php` (dispatch + pending, `processing → completed` transition, worker completion, failure on an unreadable upload, the `failed()` hook, deleting a queued row), `tests/Unit/ComparisonStatusTest.php`, plus export `409` and show-screen status/failure cases and a model lifecycle-columns case. The existing identifier-validation tests passed unchanged.
+- **Commit:** `8dc4bd5`
+- **Next task:** the rest of G2 (retries and back-off, `attempts`/`failed_jobs` handling) or G3 (real progress tracking) — whichever is confirmed next.
 
 ### 2026-12-30 — Refactor: one `ComparisonController` for the stored-comparison screens
 
