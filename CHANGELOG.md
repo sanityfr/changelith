@@ -226,6 +226,17 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 - **Tests.** `tests/Unit/Services/CsvNormalizerServiceTest.php` gained cases for
   currencies, both grouping conventions and accounting negatives on the number
   side, and dotted dates, two-digit years and timestamps on the date side.
+- **Abandoned-draft cleanup on a schedule (Phase Two, G5).** An upload wizard
+  that is never finished no longer leaves its staged files on the disk forever.
+  A daily scheduled command, `changelith:prune-drafts`, deletes any
+  `drafts/{uuid}` folder untouched for longer than `changelith.draft_retention_days`
+  (env `CHANGELITH_DRAFT_RETENTION_DAYS`, default 7 days) and prints how many it
+  removed. A draft that was actually run has already moved into its comparison's
+  own folder, so only abandoned wizards are affected — a finished comparison's
+  archived uploads are never removed.
+- **Tests.** `tests/Feature/Console/PruneComparisonDraftsTest.php` covers the
+  retention window (old folders pruned, recent ones kept), a custom window, the
+  reported count and the empty case.
 
 ### Changed
 - **The in-progress panel now shows real progress (Phase Two, G3).** Where it
