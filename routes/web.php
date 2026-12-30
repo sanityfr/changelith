@@ -5,7 +5,7 @@ use App\Http\Controllers\Comparisons\ComparisonController;
 use App\Http\Controllers\Comparisons\ComparisonUploadController;
 use App\Http\Controllers\Comparisons\SharedComparisonController;
 use App\Http\Controllers\DashboardController;
-use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\MarketingController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -14,9 +14,11 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::get('/', function () {
-    return redirect()->route(Auth::check() ? 'dashboard' : 'login');
-})->name('home');
+/*
+ * The public landing page. Guests are pitched the product; a signed-in
+ * visitor is redirected to the dashboard by the controller.
+ */
+Route::get('/', MarketingController::class)->name('home');
 
 /*
  * The public read-only share link (G6). Deliberately outside the `auth` group:

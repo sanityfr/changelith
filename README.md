@@ -12,6 +12,9 @@ cell — then lets you download the result as a CSV report.
 
 ## Features
 
+- **A public landing page** at `/` that explains what Changelith does — the
+  workflow, the four change types and the privacy stance — before anyone signs
+  up. A visitor who is already signed in is sent straight to their dashboard.
 - **Two-file upload** with drag & drop or a file picker, plus honest validation
   (a file must be a readable CSV, within the size and row limits).
 - **File preview** before comparing: headers, sample rows, row/column counts,
@@ -33,8 +36,9 @@ cell — then lets you download the result as a CSV report.
   revoke it whenever you like.
 - **Comparison history**: every run is stored, can be reopened later, and can be
   deleted by its owner (which also removes its archived files).
-- **Dashboard overview**: totals for comparisons run and records analyzed, a
-  breakdown by change type, and your five most recent comparisons.
+- **Dashboard overview**: a greeting, KPI cards for comparisons run, records
+  compared, changes detected and records unchanged, a change-type breakdown bar
+  with a match rate, and your five most recent comparisons.
 - **Per-user isolation**: comparisons, results and uploaded files are private to
   the account that created them — the sole exception being a comparison its owner
   has deliberately shared through a read-only link.
@@ -58,9 +62,10 @@ cell — then lets you download the result as a CSV report.
 ## Screenshots
 
 Screenshots are not committed yet. To capture them, run the app locally (see
-[Getting started](#getting-started)), sign in, and take a screenshot of each
-screen in the [demo walkthrough](#demo-walkthrough) below — dashboard, upload,
-preview, configure, results, and the record-difference detail. Save them to a
+[Getting started](#getting-started)) and take a screenshot of the public landing
+page at `/`, then sign in and capture each screen in the
+[demo walkthrough](#demo-walkthrough) below — dashboard, upload, preview,
+configure, results, and the record-difference detail. Save them to a
 `docs/screenshots/` folder and reference them here. Keeping real captures rather
 than mock-ups is deliberate: the app should look like its screenshots.
 
@@ -113,7 +118,8 @@ A ready-made pair of sample files lives in [`samples/`](samples):
 They are two small snapshots of a customer list, chosen so a single comparison
 shows every outcome. Run the demo end to end:
 
-1. **Register** a new account (or sign in) and land on the **Dashboard**.
+1. **Land on the public site** (`/`), read the overview, then **Register** a new
+   account (or **Log in**) and land on the **Dashboard**.
 2. Click **New comparison** and upload the two sample files — `Old file` gets
    `customers-old.csv`, `New file` gets `customers-new.csv`.
 3. **Preview**: note the shared columns, the row/column counts and that both
@@ -163,15 +169,14 @@ php artisan key:generate
 # 3. Schema
 php artisan migrate --force
 
-# 4. Cache the configuration and the compiled views
+# 4. Cache the configuration, routes and compiled views
 php artisan config:cache
+php artisan route:cache
 php artisan view:cache
 ```
 
-Route caching is deliberately not used: the `/` route is a closure, which
-`php artisan route:cache` cannot serialize. Destructive database commands
-(`migrate:fresh`, `db:wipe`, …) are refused in production, so they cannot run by
-accident.
+Destructive database commands (`migrate:fresh`, `db:wipe`, …) are refused in
+production, so they cannot run by accident.
 
 ### Run the queue worker
 
@@ -240,7 +245,7 @@ rate limit on the unauthenticated routes.
 
 ```
 app/
-  Http/Controllers/        Request handling (Auth, Dashboard, Comparisons)
+  Http/Controllers/        Request handling (Marketing, Auth, Dashboard, Comparisons)
   Http/Requests/           Form request validation
   Models/                  Comparison, ComparisonResult, User
   Policies/                ComparisonPolicy (owner-only view/delete/export)
@@ -248,8 +253,8 @@ app/
   Services/Changelith/     The engine: CSV parsing, normalization, comparison,
                            classification, export, outcome building
 resources/js/
-  pages/                   Inertia pages (Auth, Dashboard, Comparisons)
-  components/              Layouts, UI primitives and comparison components
+  pages/                   Inertia pages (Marketing, Auth, Dashboard, Comparisons)
+  components/              Layouts, UI primitives, comparison and marketing components
   types/                   Shared TypeScript types
 samples/                   Sample CSV pair for the demo walkthrough
 ```
