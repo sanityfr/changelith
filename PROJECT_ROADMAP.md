@@ -53,13 +53,13 @@
 | --- | --- | --- |
 | P0 | Project inspection & documentation | Completed |
 | P1 | Project inspection & architecture (confirmed plan) | Completed |
-| P2 | Backend foundation (database, models, auth, storage, requests, policies) | In Progress |
+| P2 | Backend foundation (database, models, auth, storage, requests, policies) | Completed |
 | P3 | CSV parsing & comparison engine (+ tests) | Completed |
 | P4 | Frontend foundation (layout, components, types, dashboard) | Completed |
 | P5 | Comparison workflow (upload → preview → configure → run → results → details) | Completed |
 | P6 | Export & history (export, history, reopen, delete, secure files) | Completed |
 | P7 | Quality & polish (responsive, states, tests, security, docs) | Completed |
-| P8 | GitHub publication (README, screenshots, samples, demo plan) | Not Started |
+| P8 | GitHub publication (README, screenshots, samples, demo plan) | Completed |
 
 ### 2.2 MVP Backlog
 
@@ -138,7 +138,7 @@
 | F4 | Export tests (classifications, old/new values, escaping) | Completed | C5 |
 | F5 | Security checks (upload validation, private storage, ownership) | Completed | P7 |
 | F6 | Loading / error / empty states across the app | Completed | E6 |
-| F7 | README + sample CSV files + installation & test instructions | Not Started | P8 |
+| F7 | README + sample CSV files + installation & test instructions | Completed | P8 |
 
 ### 2.3 Architectural Decisions Log
 
@@ -178,6 +178,7 @@
 | P5 – Comparison workflow | `62b25b7` | Upload → preview → configure → run → results → export; `ComparisonPolicy`, session-staged drafts; 113 tests green |
 | P6 – Export & history | `d61a298` | Dashboard overview (A6/A7), comparison history index, reopen, owner-only delete with file cleanup; 124 tests green |
 | P7 – Quality & polish | `26a814f` | Export & security tests (F3–F5), mobile card layouts for the history and results tables (E8); 129 tests green |
+| P8 – GitHub publication | `9b66c35` | README (features, stack, install & test, demo), `samples/` CSV pair, MIT `LICENSE`; demo verified to yield 1 added / 1 removed / 1 modified / 3 unchanged |
 
 ---
 
@@ -201,6 +202,19 @@ The MVP must ship before anything here starts. Items below are derived from the 
 ## 4. DEVELOPMENT PROGRESS LOG
 
 Newest entries on top. Each entry: date · milestone · what changed · decisions · verification · commit · next task.
+
+### 2026-12-30 — P8: GitHub publication (README, samples, demo plan)
+
+- **Did:**
+  - **README (F7):** added `README.md` — what Changelith is, the feature list, the tech stack, requirements (PHP 8.3+, Composer, Node 22+, MySQL), and a getting-started built around `composer setup` (install + `.env` + key + migrate + npm install + build) and `composer dev` (PHP server + queue listener + Vite). Documented the quality gates (`php artisan test`, `composer test`, `composer ci:check`, `npm run check` / `types:check` / `build`), the responsive/ADR-10 notes, the project structure, and links to the roadmap and changelog.
+  - **Sample CSV pair (F7):** added `samples/customers-old.csv` and `samples/customers-new.csv` — two small snapshots tuned so a single run exercises every outcome. Verified by driving the real engine (parse → `ComparisonService::compare`): `1 added · 1 removed · 1 modified · 3 unchanged` (record 1 unchanged only because the number and date rules are on, record 2 modified on `name` + `plan`, 5 removed, 6 added).
+  - **Demo plan:** a step-by-step walkthrough in the README (register → upload → preview → configure → run → results → export → history/delete) with a table explaining what each sample record demonstrates, including that turning the number/date rules off flips record 1 to *modified*.
+  - **Screenshots:** documented how to capture them in a README "Screenshots" section rather than committing mock-ups — real captures are the honest option, and the app should look like its screenshots.
+  - **License:** added an MIT `LICENSE` (matching the `composer.json` declaration) so the README's licence link resolves and the repository is publishable.
+- **Decisions:** no image files are committed; the Screenshots section explains how to produce real ones. The sample pair is deliberately tuned so normalization visibly matters. `README.md` is **not** added to the formatter's ignore list, so it is kept oxfmt-clean like the rest of the front end (`CHANGELOG.md` and `PROJECT_ROADMAP.md` stay excluded).
+- **Verification:** demo re-run through `ComparisonService` on the sample files → `1 added · 1 removed · 1 modified · 3 unchanged` · `npm run check` clean (35 files). No PHP or TypeScript changed, so the test suite is unchanged from P7 (**129 tests**).
+- **Commit:** `9b66c35`
+- **Next task:** the MVP (P0–P8) is complete and the repository is publishable. Phase Two (§3: G1 queued jobs, G2 processing statuses, G3 real progress, G4 advanced normalization, G5 cleanup) begins when required.
 
 ### 2026-12-30 — P7: Quality & polish (responsive, states, tests, security, docs)
 

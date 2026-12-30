@@ -139,6 +139,17 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   change-type badges and dates for history; identifier, change summary and the
   expanding old-versus-new detail for results — and reuses the tables' action
   and difference components rather than duplicating them.
+- **README and sample data.** `README.md` documents what Changelith is, its
+  features, the tech stack, requirements, first-time setup (`composer setup`),
+  the dev environment (`composer dev`) and the quality gates, plus a step-by-step
+  demo walkthrough. `samples/customers-old.csv` and `samples/customers-new.csv`
+  are a ready-made pair for that walkthrough: run together they produce exactly
+  1 added, 1 removed, 1 modified and 3 unchanged records, and with the number and
+  date rules turned off one more record reads as modified — which is why
+  normalization matters. The README explains how to capture screenshots; none
+  are committed yet.
+- **MIT license.** Added a `LICENSE` file (MIT), matching the declaration in
+  `composer.json`, so the project can be published.
 
 ### Changed
 - **App shell.** `AppLayout` — a sidebar + header layout with an off-canvas
