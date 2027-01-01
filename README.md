@@ -27,23 +27,24 @@ cell — then lets you download the result as a CSV report.
   trim whitespace, treat empty values as null, equate numerically equivalent
   values (`1,000` = `1000`), and equate date-formatted values
   (`02/01/2024` = `2024-01-02`).
-- **Honest results**: summary cards for each change type, a results table you can
-  filter by category, search by identifier and page through, and an expandable
-  old-versus-new view per record.
+- **Honest results**: a count and a share for each of the four change types, a
+  results table you can filter by category, search by identifier and page
+  through, and an expandable old-versus-new view per record.
 - **CSV export** that follows RFC 4180, so it opens cleanly in any spreadsheet.
 - **Shareable read-only links**: hand a finished comparison to anyone with an
   unguessable link — the results and the CSV report, no account needed — and
   revoke it whenever you like.
 - **Comparison history**: every run is stored, can be reopened later, and can be
   deleted by its owner (which also removes its archived files).
-- **Dashboard overview**: a greeting, KPI cards for comparisons run, records
-  compared, changes detected and records unchanged, a change-type breakdown bar
-  with a match rate, and your five most recent comparisons.
+- **Dashboard overview**: a greeting, the four figures for comparisons run,
+  records compared, changes detected and records unchanged as one ruled ledger, a
+  change-type breakdown bar with a match rate, and your five most recent
+  comparisons.
 - **Per-user isolation**: comparisons, results and uploaded files are private to
   the account that created them — the sole exception being a comparison its owner
   has deliberately shared through a read-only link.
-- **Responsive** by design: data tables collapse into readable cards on a phone
-  instead of shrinking or scrolling sideways.
+- **Responsive** by design: data tables collapse into readable stacked rows on a
+  phone instead of shrinking or scrolling sideways.
 
 ## Tech stack
 

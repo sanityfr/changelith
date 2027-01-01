@@ -27,12 +27,14 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   `Auth/ForgotPassword` and `Auth/ResetPassword`.
 - **Dashboard shell.** A minimal authenticated landing page with a log-out
   action and an empty state, ready for the comparison history in a later phase.
-- **Design tokens.** Changelith's palette (primary, canvas, surface, ink, muted,
-  line, and the added/removed/modified change colours) defined as Tailwind v4
-  theme tokens in `resources/css/app.css`.
-- **UI primitives.** `BaseInput`, `BaseButton`, `BaseBadge`, `BaseModal`,
-  `BaseTable`, `EmptyState` and `LoadingState`. The loading state is a spinner
-  with an optional detail line — never a fake percentage.
+- **Design tokens.** Changelith's palette — warm paper (`canvas`, `surface`,
+  `sheet`, `sunken`), ink and muted text, hairline `line`/`line-strong` rules,
+  the brand `primary`, and the added/removed/modified change colours with a soft
+  tint each — defined as Tailwind v4 theme tokens in `resources/css/app.css`,
+  together with the three type families the interface is set in: Instrument Sans
+  for prose, Instrument Serif for display and JetBrains Mono for data. The fonts
+  are self-hosted through Vite, so the app fetches none at runtime.
+- **UI primitives.** `BaseInput`, `BaseButton`, `BaseBadge` and `BaseTable`.
 - **TypeScript types.** `types/user.ts` (`User`), `types/comparison.ts`
   (`ChangeType`, `ComparisonStatus`, `ComparisonOptions`, `Comparison`,
   `ComparisonResult`) and a barrel, mirroring the server-side models and enums.
@@ -257,29 +259,58 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   records that uploads stay on the private disk.
 - **A public marketing site.** `MarketingController` serves `/` for guests,
   rendering `Marketing/Home` inside a new `MarketingLayout`: a sticky top nav, a
-  hero with a product preview, how-it-works steps, a feature grid, the four
+  hero with a product preview, how-it-works steps, a ruled feature list, the four
   change types, a privacy panel, an FAQ and closing calls to action. A signed-in
   visitor is redirected to the dashboard instead of seeing the pitch.
-- **`AppPreview` component.** A markup-only mock of a finished comparison —
-  window chrome, summary chips and a result table — shown on the landing page.
-  Drawing it in markup rather than shipping a screenshot means it cannot drift
-  from the shipped UI.
+- **`AppPreview` component.** A markup-only preview of a finished comparison —
+  a window title bar, a composition ribbon, a tally of the four marks and a
+  record table — shown on the landing page. Drawing it in markup rather than
+  shipping a screenshot means it cannot drift from the shipped UI.
 - **Tests.** `tests/Feature/ExampleTest.php` proves guests get the landing page
   (`Marketing/Home`) and an authenticated visitor hitting `/` is redirected to
   the dashboard.
 
 ### Changed
-- **The authenticated app shell was modernized.** `AppLayout` now has a wider
-  sidebar whose logo links to the dashboard, navigation items with inline-SVG
-  icons, and a sidebar footer that opens a user menu (name, email and a log-out
-  action, closed by clicking outside). The header is sticky and blurred, carries
-  a primary **New comparison** button, and flash messages render as rounded
-  toasts with a matching icon.
-- **The dashboard was rebuilt.** It opens with a greeting and two calls to
-  action, followed by four KPI cards (comparisons run, records compared, changes
-  detected, records unchanged), a change-type breakdown bar with a legend and a
-  match-rate figure, and a richer empty state. The recent-comparisons table is
-  unchanged.
+- **The whole interface was redesigned around one art direction (ADR-26).** The
+  product's own vocabulary is the diff — rows, columns, values, marks — so the
+  UI now borrows the language of print: warm paper instead of grey, hairline
+  rules instead of boxes and shadows, a serif for headings, a monospace for
+  every value, count and identifier, and a sans for prose. The four change
+  colours keep their meaning and gain the shorthand marks `+` `−` `~` `=`.
+  Every page is composed for its own purpose rather than from a single shared
+  card grid: the landing page leads with a real product preview instead of a
+  centred heading over a floating screenshot; the dashboard leads with the
+  comparison workflow and a ruled ledger of figures instead of four KPI cards;
+  the results screen keeps its table and marks as the centrepiece instead of
+  heading a table with statistic cards. The redesign reaches every surface —
+  marketing, app shell, auth screens, the upload/configure wizard, the history
+  index, the results screen and the public share page — and changes nothing
+  behind them: no route, schema, engine or comparison behaviour moved.
+- **The results screen has one summary component again.** `ComparisonFilters`
+  and `ComparisonSummaryCards` were replaced by a single `ComparisonSummary` —
+  a composition ribbon and four mark filters, each carrying the count for its
+  change type — which the owner's results screen and the public share page both
+  render, so the two can no longer describe the same comparison differently.
+- **The authenticated app shell was rebuilt.** `AppLayout` is now a ruled
+  navigation column (Overview and Comparisons, the active one marked with a
+  rule), a serif wordmark, a header carrying the primary **New comparison**
+  action, and feedback shown as rule-marked notes rather than floating toasts. A
+  user menu holds the name, email and log-out action, and the shell title above
+  each page is a small uppercase label rather than a second heading.
+- **The dashboard was rebuilt around the workflow rather than around
+  statistics.** It opens with a greeting, teaches the upload → configure → run →
+  results loop to someone who has never run a comparison, shows the four figures
+  as one ruled ledger (comparisons run, records compared, changes detected,
+  records unchanged), and pairs the recent-comparisons table with a
+  change-composition panel built from the user's real match rate. The
+  recent-comparisons table itself is unchanged.
+- **The public marketing page is an editorial composition instead of a
+  template.** A 5/7 asymmetric hero leads with the product preview and an ink
+  call to action; the steps band carries mono `01/02/03` figures on rules; the
+  features are a ruled list rather than a six-up card grid; the four change
+  types own a full-width band with a composition ribbon; the privacy section is
+  numbered ruled items; the FAQ sits under a band header; the closing call to
+  action is left-aligned at the page foot.
 - **The home route is now a controller, not a closure.** Guests see the marketing
   page; a signed-in visitor is redirected to the dashboard (it previously
   redirected everyone to the login screen). With no closure left in
@@ -301,9 +332,6 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   comparison has nothing to export, so the export link is hidden until the status
   is `completed` and the route refuses the request rather than handing back an
   empty CSV.
-- **App shell.** `AppLayout` — a sidebar + header layout with an off-canvas
-  mobile nav, active-item highlighting, and a "Soon" state for routes that do
-  not exist yet. The dashboard now renders inside it with an empty state.
 - **Normalization options are now documented.** `NormalizationOptions` spells out
   each option's default and exact effect, and the order in which the rules are
   applied, so any comparison can be explained from its stored
@@ -339,6 +367,19 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 ### Removed
 - `resources/js/pages/Welcome.vue` — the unrouted Laravel starter page, deleted
   now that the public `/` route renders the marketing site.
+- `resources/js/components/comparison/ComparisonFilters.vue` and
+  `ComparisonSummaryCards.vue` — the two halves of the results header, replaced
+  by the single `ComparisonSummary` (ADR-26).
+- `resources/js/components/ui/BaseModal.vue`, `EmptyState.vue` and
+  `LoadingState.vue` — three primitives nothing imported. Each screen composes
+  the empty or in-progress state it actually needs where it is used.
+
+### Fixed
+- **A comparison's browser tab now shows the comparison's name.** The results
+  page declared its title above the layout, and Inertia keeps the title of the
+  last-mounted provider, so the layout's own title ("Comparisons") won and the
+  name was never seen. The page's title is now declared inside the layout's
+  slot, with a comment recording the rule so it is not undone by accident.
 
 ### Security
 - Login is rate limited to five failed attempts per email + IP combination.
