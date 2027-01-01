@@ -55,22 +55,25 @@ function clear(event: Event): void {
 </script>
 
 <template>
-    <div class="space-y-1.5">
-        <span class="block text-sm font-medium text-ink">{{ label }}</span>
+    <div>
+        <div class="flex items-baseline justify-between gap-3">
+            <span class="eyebrow">{{ label }}</span>
+            <span v-if="modelValue" class="font-mono text-[11px] text-faint">
+                {{ size }}
+            </span>
+        </div>
 
+        <!-- A chosen file is stated as data; the box stays a drop target. -->
         <div
-            class="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-8 text-center transition outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
-            :class="[
-                error
-                    ? 'border-removed bg-removed/5'
-                    : 'border-line bg-surface hover:border-primary/50 hover:bg-primary-soft/40',
-                dragging ? 'border-primary bg-primary-soft' : '',
-            ]"
+            v-if="modelValue"
+            class="mt-2 flex cursor-pointer items-start justify-between gap-3 rounded-md border bg-surface px-4 py-3.5 transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            :class="
+                dragging
+                    ? 'border-ink bg-sheet'
+                    : 'border-line-strong hover:bg-sheet'
+            "
             role="button"
             tabindex="0"
-            :aria-describedby="
-                !modelValue && hint ? `${inputId}-hint` : undefined
-            "
             @click="openPicker"
             @keydown.enter.prevent="openPicker"
             @keydown.space.prevent="openPicker"
@@ -78,47 +81,69 @@ function clear(event: Event): void {
             @dragleave.prevent="dragging = false"
             @drop.prevent="onDrop"
         >
-            <template v-if="modelValue">
-                <p class="text-sm font-medium break-all text-ink">
+            <div class="min-w-0">
+                <p class="font-mono text-xs break-all text-ink">
                     {{ modelValue.name }}
                 </p>
-                <p class="mt-0.5 text-xs text-muted">{{ size }}</p>
-                <button
-                    type="button"
-                    class="mt-3 text-xs font-medium text-removed hover:underline"
-                    @click="clear"
-                >
-                    Remove
-                </button>
-            </template>
-
-            <template v-else>
-                <svg
-                    class="size-6 text-muted"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                >
-                    <path d="M12 16V4m0 0L8 8m4-4 4 4" />
-                    <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-                </svg>
-
-                <p class="mt-2 text-sm">
-                    <span class="font-medium text-primary">Choose a file</span>
-                    <span class="text-muted"> or drag and drop</span>
+                <p class="mt-1 text-[11px] text-muted">
+                    Selected, ready to upload
                 </p>
-                <p
-                    v-if="hint"
-                    :id="`${inputId}-hint`"
-                    class="mt-1 text-xs text-muted"
-                >
-                    {{ hint }}
-                </p>
-            </template>
+            </div>
+
+            <button
+                type="button"
+                class="shrink-0 text-xs text-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-removed hover:decoration-removed"
+                @click="clear"
+            >
+                Remove
+            </button>
+        </div>
+
+        <div
+            v-else
+            class="mt-2 flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed px-6 py-10 text-center transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            :class="
+                error
+                    ? 'border-removed bg-removed-soft/40'
+                    : dragging
+                      ? 'border-ink bg-sheet'
+                      : 'border-line-strong hover:border-ink/30 hover:bg-sheet'
+            "
+            role="button"
+            tabindex="0"
+            :aria-describedby="hint ? `${inputId}-hint` : undefined"
+            @click="openPicker"
+            @keydown.enter.prevent="openPicker"
+            @keydown.space.prevent="openPicker"
+            @dragover.prevent="dragging = true"
+            @dragleave.prevent="dragging = false"
+            @drop.prevent="onDrop"
+        >
+            <svg
+                class="size-5 text-faint"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+            >
+                <path d="M12 16V4m0 0L8 8m4-4 4 4" />
+                <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+            </svg>
+
+            <p class="mt-3 text-sm text-ink-soft">
+                <span class="font-medium text-ink">Choose a file</span>
+                <span class="text-muted"> or drop it here</span>
+            </p>
+            <p
+                v-if="hint"
+                :id="`${inputId}-hint`"
+                class="mt-1 text-xs text-muted"
+            >
+                {{ hint }}
+            </p>
         </div>
 
         <input
@@ -130,6 +155,6 @@ function clear(event: Event): void {
             @change="onSelect"
         />
 
-        <p v-if="error" class="text-sm text-removed">{{ error }}</p>
+        <p v-if="error" class="mt-2 text-sm text-removed">{{ error }}</p>
     </div>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 
 defineProps<{
     title: string;
@@ -8,39 +8,62 @@ defineProps<{
 </script>
 
 <template>
-    <div class="flex min-h-screen flex-col bg-canvas">
+    <div class="min-h-screen bg-canvas lg:grid lg:grid-cols-[1fr_1.15fr]">
         <Head :title="title" />
 
-        <main
-            class="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6"
+        <aside
+            class="hidden flex-col justify-between border-r border-line bg-sheet p-10 lg:flex xl:p-14"
         >
-            <div class="w-full max-w-md">
-                <div class="mb-6 flex flex-col items-center text-center">
-                    <span
-                        class="flex size-11 items-center justify-center rounded-xl bg-primary text-lg font-semibold text-white"
-                        aria-hidden="true"
-                    >
-                        C
-                    </span>
-                    <h1
-                        class="mt-4 text-xl font-semibold tracking-tight text-ink"
-                    >
-                        {{ title }}
-                    </h1>
-                    <p v-if="subtitle" class="mt-1 text-sm text-muted">
-                        {{ subtitle }}
-                    </p>
-                </div>
-
-                <div
-                    class="rounded-2xl border border-line bg-surface p-6 shadow-xs sm:p-8"
+            <Link href="/" class="flex items-baseline gap-2">
+                <span
+                    class="flex size-6 items-center justify-center rounded-sm bg-ink font-serif text-sm text-canvas"
+                    aria-hidden="true"
+                    >C</span
                 >
+                <span class="font-serif text-xl text-ink">Changelith</span>
+            </Link>
+
+            <div>
+                <p class="eyebrow">CSV comparison</p>
+                <p class="display mt-5 text-4xl text-ink xl:text-5xl">
+                    Every change,<br />
+                    <em class="text-primary">accounted for.</em>
+                </p>
+                <p class="mt-6 max-w-sm text-sm leading-relaxed text-muted">
+                    Line up two versions of a CSV, keyed by any column, and read
+                    exactly what was added, removed and edited — row by row.
+                </p>
+            </div>
+
+            <p
+                class="font-mono text-[10px] tracking-wider text-faint uppercase"
+            >
+                Local-first · Nothing leaves your server
+            </p>
+        </aside>
+
+        <main class="flex items-center justify-center px-6 py-12 sm:px-10">
+            <div class="w-full max-w-sm">
+                <Link
+                    href="/"
+                    class="mb-10 flex items-baseline gap-2 lg:hidden"
+                >
+                    <span
+                        class="flex size-6 items-center justify-center rounded-sm bg-ink font-serif text-sm text-canvas"
+                        aria-hidden="true"
+                        >C</span
+                    >
+                    <span class="font-serif text-xl text-ink">Changelith</span>
+                </Link>
+
+                <h1 class="display text-3xl text-ink">{{ title }}</h1>
+                <p v-if="subtitle" class="mt-2 text-sm text-muted">
+                    {{ subtitle }}
+                </p>
+
+                <div class="mt-8">
                     <slot />
                 </div>
-
-                <p class="mt-6 text-center text-xs text-muted">
-                    Compare files. Understand every change.
-                </p>
             </div>
         </main>
     </div>

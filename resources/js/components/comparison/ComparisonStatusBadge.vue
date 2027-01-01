@@ -27,8 +27,18 @@ const labels: Record<ComparisonStatus, string> = {
 
 const variant = computed(() => variants[props.status]);
 const label = computed(() => labels[props.status]);
+
+/** Only a running job earns motion; everything else is a static stamp. */
+const running = computed(() => props.status === 'processing');
 </script>
 
 <template>
-    <BaseBadge :variant="variant">{{ label }}</BaseBadge>
+    <BaseBadge :variant="variant">
+        <span
+            class="size-1.5 rounded-full bg-current"
+            :class="running ? 'animate-pulse' : ''"
+            aria-hidden="true"
+        />
+        {{ label }}
+    </BaseBadge>
 </template>

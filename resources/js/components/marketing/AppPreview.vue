@@ -1,8 +1,12 @@
 <script setup lang="ts">
 /**
- * A mock of a finished comparison, drawn in markup rather than shipped as a
+ * A preview of the results surface, drawn in markup rather than shipped as a
  * screenshot: it stays crisp at any size, needs no image asset, and can never
  * drift into showing a product that no longer exists.
+ *
+ * It deliberately borrows the real product's language — the composition
+ * ribbon, the + − ~ = marks, the mono identifiers — so the marketing page and
+ * the application teach the same vocabulary.
  */
 type PreviewRow = {
     key: string;
@@ -42,125 +46,172 @@ const rows: PreviewRow[] = [
     },
 ];
 
-const badge: Record<PreviewRow['status'], { label: string; class: string }> = {
-    added: { label: 'Added', class: 'bg-added/10 text-added ring-added/20' },
-    removed: {
-        label: 'Removed',
-        class: 'bg-removed/10 text-removed ring-removed/20',
-    },
-    modified: {
-        label: 'Modified',
-        class: 'bg-modified/10 text-modified ring-modified/20',
-    },
-    unchanged: { label: 'Unchanged', class: 'bg-canvas text-muted ring-line' },
+const marks: Record<
+    PreviewRow['status'],
+    { mark: string; label: string; tone: string }
+> = {
+    added: { mark: '+', label: 'Added', tone: 'text-added' },
+    removed: { mark: '−', label: 'Removed', tone: 'text-removed' },
+    modified: { mark: '~', label: 'Modified', tone: 'text-modified' },
+    unchanged: { mark: '=', label: 'Unchanged', tone: 'text-faint' },
 };
+
+/** Four records, four outcomes — one of each, so every mark is legible. */
+const composition = [
+    { key: 'added', bar: 'bg-added', share: 25 },
+    { key: 'removed', bar: 'bg-removed', share: 25 },
+    { key: 'modified', bar: 'bg-modified', share: 25 },
+    { key: 'unchanged', bar: 'bg-line-strong', share: 25 },
+] as const;
+
+const tally = [
+    { key: 'added', value: 1 },
+    { key: 'removed', value: 1 },
+    { key: 'modified', value: 1 },
+    { key: 'unchanged', value: 1 },
+] as const;
 </script>
 
 <template>
-    <div
-        class="overflow-hidden rounded-2xl border border-line bg-surface shadow-xl shadow-ink/5"
-    >
-        <!-- Window chrome -->
+    <div class="border border-line-strong bg-surface">
+        <!-- Title bar: which two files are being read. -->
         <div
-            class="flex items-center gap-2 border-b border-line bg-canvas/60 px-4 py-3"
+            class="flex items-center gap-3 border-b border-line bg-sheet px-4 py-2.5"
         >
             <span
-                class="size-2.5 rounded-full bg-removed/50"
+                class="flex size-5 shrink-0 items-center justify-center rounded-[2px] bg-ink font-serif text-[11px] leading-none text-canvas"
                 aria-hidden="true"
-            />
-            <span
-                class="size-2.5 rounded-full bg-modified/50"
-                aria-hidden="true"
-            />
-            <span
-                class="size-2.5 rounded-full bg-added/50"
-                aria-hidden="true"
-            />
-            <p class="ml-1 truncate text-xs font-medium text-muted">
-                users-v1.csv&nbsp;→&nbsp;users-v2.csv
+                >C</span
+            >
+            <p class="truncate font-mono text-[11px] text-muted">
+                users-v1.csv <span class="text-faint">→</span> users-v2.csv
+            </p>
+            <p
+                class="ml-auto hidden font-mono text-[10px] tracking-wider text-faint uppercase sm:block"
+            >
+                Completed
             </p>
         </div>
 
-        <!-- Summary chips -->
-        <div class="flex flex-wrap items-center gap-2 px-4 pt-4 sm:px-5">
-            <span
-                class="inline-flex items-center gap-1 rounded-full bg-added/10 px-2.5 py-0.5 text-xs font-medium text-added ring-1 ring-added/20 ring-inset"
-                >+1 added</span
-            >
-            <span
-                class="inline-flex items-center gap-1 rounded-full bg-removed/10 px-2.5 py-0.5 text-xs font-medium text-removed ring-1 ring-removed/20 ring-inset"
-                >−1 removed</span
-            >
-            <span
-                class="inline-flex items-center gap-1 rounded-full bg-modified/10 px-2.5 py-0.5 text-xs font-medium text-modified ring-1 ring-modified/20 ring-inset"
-                >~1 modified</span
-            >
-            <span
-                class="inline-flex items-center gap-1 rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-muted ring-1 ring-line ring-inset"
-                >=1 unchanged</span
-            >
+        <!-- The composition of the diff, read as a single rule. -->
+        <div class="flex h-1.5 w-full overflow-hidden" aria-hidden="true">
+            <div
+                v-for="slice in composition"
+                :key="slice.key"
+                class="h-full"
+                :class="slice.bar"
+                :style="{ width: `${slice.share}%` }"
+            />
         </div>
 
-        <!-- Result table -->
-        <div class="p-4 sm:p-5">
-            <div class="overflow-hidden rounded-xl border border-line">
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-canvas/70 text-xs text-muted">
-                        <tr>
-                            <th class="px-3 py-2 font-medium">id</th>
-                            <th class="px-3 py-2 font-medium">name</th>
-                            <th class="px-3 py-2 font-medium">email</th>
-                            <th class="px-3 py-2 text-right font-medium">
-                                change
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr
-                            v-for="row in rows"
-                            :key="row.key"
-                            class="border-t border-line/70"
-                        >
-                            <td
-                                class="px-3 py-2.5 font-mono text-xs text-muted"
-                            >
-                                {{ row.key }}
-                            </td>
-                            <td class="px-3 py-2.5 whitespace-nowrap text-ink">
-                                {{ row.name }}
-                            </td>
-                            <td class="px-3 py-2.5">
-                                <template v-if="row.status === 'modified'">
-                                    <span
-                                        class="text-removed line-through decoration-removed/40"
-                                        >{{ row.before }}</span
-                                    >
-                                    <span class="mx-1.5 text-muted">→</span>
-                                    <span class="text-added">{{
-                                        row.after
-                                    }}</span>
-                                </template>
-                                <span v-else class="text-muted">{{
-                                    row.email
-                                }}</span>
-                            </td>
-                            <td class="px-3 py-2.5 text-right">
-                                <span
-                                    class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset"
-                                    :class="badge[row.status].class"
-                                >
-                                    {{ badge[row.status].label }}
-                                </span>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+        <!-- The four marks, doubling as the filter. -->
+        <div
+            class="grid grid-cols-4 divide-x divide-line border-b border-line-strong"
+        >
+            <div
+                v-for="item in tally"
+                :key="item.key"
+                class="px-3 py-3 sm:px-4"
+            >
+                <span class="flex items-baseline gap-1.5">
+                    <span
+                        class="font-mono text-xs"
+                        :class="marks[item.key].tone"
+                        aria-hidden="true"
+                        >{{ marks[item.key].mark }}</span
+                    >
+                    <span
+                        class="truncate text-[10px] tracking-[0.12em] text-muted uppercase"
+                        >{{ marks[item.key].label }}</span
+                    >
+                </span>
+                <span
+                    class="mt-1.5 block font-mono text-xl text-ink tabular-nums"
+                    >{{ item.value }}</span
+                >
             </div>
-
-            <p class="mt-2.5 text-xs text-muted">
-                4 records · matched on <span class="font-medium">id</span> ·
-                exported as CSV
-            </p>
         </div>
+
+        <!-- Records -->
+        <table class="w-full table-fixed text-left">
+            <thead>
+                <tr class="border-b border-line">
+                    <th
+                        class="w-14 px-3 py-2 font-mono text-[10px] font-normal tracking-wider text-faint uppercase sm:px-4"
+                    >
+                        id
+                    </th>
+                    <th
+                        class="hidden px-3 py-2 font-mono text-[10px] font-normal tracking-wider text-faint uppercase sm:table-cell"
+                    >
+                        name
+                    </th>
+                    <th
+                        class="px-3 py-2 font-mono text-[10px] font-normal tracking-wider text-faint uppercase"
+                    >
+                        email
+                    </th>
+                    <th
+                        class="w-10 px-3 py-2 text-right font-mono text-[10px] font-normal tracking-wider text-faint uppercase sm:px-4"
+                    >
+                        <span class="sr-only">Change</span>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr
+                    v-for="row in rows"
+                    :key="row.key"
+                    class="border-b border-line last:border-0"
+                >
+                    <td
+                        class="px-3 py-2.5 font-mono text-xs text-faint sm:px-4"
+                    >
+                        {{ row.key }}
+                    </td>
+                    <td
+                        class="hidden truncate px-3 py-2.5 text-xs whitespace-nowrap sm:table-cell"
+                        :class="
+                            row.status === 'unchanged'
+                                ? 'text-faint'
+                                : 'text-ink'
+                        "
+                    >
+                        {{ row.name }}
+                    </td>
+                    <td class="px-3 py-2.5 font-mono text-xs break-all">
+                        <template v-if="row.status === 'modified'">
+                            <span class="text-removed line-through">{{
+                                row.before
+                            }}</span>
+                            <span class="mx-1 text-muted">→</span>
+                            <span class="text-added">{{ row.after }}</span>
+                        </template>
+                        <span
+                            v-else
+                            :class="
+                                row.status === 'unchanged'
+                                    ? 'text-faint'
+                                    : 'text-ink-soft'
+                            "
+                            >{{ row.email }}</span
+                        >
+                    </td>
+                    <td
+                        class="px-3 py-2.5 text-right font-mono text-sm sm:px-4"
+                        :class="marks[row.status].tone"
+                    >
+                        {{ marks[row.status].mark }}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p
+            class="border-t border-line bg-sheet px-4 py-2.5 font-mono text-[11px] text-muted"
+        >
+            4 records · matched on
+            <span class="text-ink-soft">id</span>
+        </p>
     </div>
 </template>

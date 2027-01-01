@@ -25,10 +25,22 @@ const labels: Record<ChangeType, string> = {
     unchanged: 'Unchanged',
 };
 
+/** The diff mark — the same notation the results reader uses column by column. */
+const marks: Record<ChangeType, string> = {
+    added: '+',
+    removed: '−',
+    modified: '~',
+    unchanged: '=',
+};
+
 const variant = computed(() => variants[props.type]);
 const label = computed(() => labels[props.type]);
+const mark = computed(() => marks[props.type]);
 </script>
 
 <template>
-    <BaseBadge :variant="variant">{{ label }}</BaseBadge>
+    <BaseBadge :variant="variant">
+        <span aria-hidden="true">{{ mark }}</span>
+        {{ label }}
+    </BaseBadge>
 </template>

@@ -12,17 +12,17 @@ const variants: Record<
     'neutral' | 'info' | 'added' | 'removed' | 'modified',
     string
 > = {
-    neutral: 'bg-canvas text-muted ring-line',
-    info: 'bg-primary-soft text-primary ring-primary/20',
-    added: 'bg-added/10 text-added ring-added/20',
-    removed: 'bg-removed/10 text-removed ring-removed/20',
-    modified: 'bg-modified/10 text-modified ring-modified/20',
+    neutral: 'bg-sunken text-ink-soft',
+    info: 'bg-primary-soft text-primary',
+    added: 'bg-added-soft text-added',
+    removed: 'bg-removed-soft text-removed',
+    modified: 'bg-modified-soft text-modified',
 };
 </script>
 
 <template>
     <span
-        class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset"
+        class="inline-flex items-center gap-1 rounded-sm px-1.5 py-1 font-mono text-[11px] leading-none font-medium tracking-wider uppercase"
         :class="variants[variant]"
     >
         <slot />

@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 import ComparisonTable from '@/components/comparison/ComparisonTable.vue';
-import EmptyState from '@/components/ui/EmptyState.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { ComparisonListItem, Paginated } from '@/types';
 
@@ -12,6 +11,16 @@ const props = defineProps<{
 }>();
 
 const deleting = ref<number | null>(null);
+
+const count = computed(() => props.comparisons.total);
+
+const heading = computed(() =>
+    count.value === 0
+        ? 'Nothing here yet.'
+        : `${count.value.toLocaleString()} ${
+              count.value === 1 ? 'comparison' : 'comparisons'
+          }`,
+);
 
 function visit(page: number): void {
     router.get('/comparisons', page > 1 ? { page } : {}, {
@@ -40,106 +49,113 @@ function destroy(comparison: ComparisonListItem): void {
 </script>
 
 <template>
-    <AppLayout title="All comparisons">
-        <div class="mx-auto max-w-5xl space-y-6">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h2 class="text-lg font-semibold tracking-tight text-ink">
-                        All comparisons
-                    </h2>
-                    <p class="mt-1 text-sm text-muted">
-                        {{ comparisons.total.toLocaleString() }} saved
-                        {{
-                            comparisons.total === 1
-                                ? 'comparison'
-                                : 'comparisons'
-                        }}.
-                    </p>
-                </div>
+    <AppLayout title="Comparisons">
+        <div class="mx-auto max-w-6xl">
+            <header class="border-b border-line-strong pb-7">
+                <p class="eyebrow">Workspace</p>
 
+                <h1
+                    class="display mt-4 text-4xl text-ink sm:text-5xl lg:text-[3.25rem]"
+                >
+                    {{ heading }}
+                </h1>
+
+                <p class="mt-4 max-w-xl text-sm text-muted">
+                    <template v-if="count === 0">
+                        Upload two CSV files and their differences land here —
+                        ready to read, filter, export or share.
+                    </template>
+                    <template v-else>
+                        Newest first. Open one to read its diff, narrow it by
+                        change type, or hand it over with a read-only link.
+                    </template>
+                </p>
+            </header>
+
+            <div v-if="count === 0" class="mt-10">
                 <Link
                     href="/comparisons/create"
-                    class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-strong"
+                    class="inline-flex items-center gap-2 rounded-md bg-ink px-4 py-2.5 text-sm font-medium tracking-tight text-canvas transition-colors hover:bg-ink-soft"
                 >
-                    New comparison
+                    <svg
+                        class="size-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    Compare two files
                 </Link>
             </div>
 
-            <EmptyState
-                v-if="comparisons.data.length === 0"
-                title="No comparisons yet"
-                description="Compare two CSV files and they'll be listed here."
-            >
-                <template #action>
-                    <Link
-                        href="/comparisons/create"
-                        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-strong"
-                    >
-                        Start your first comparison
-                    </Link>
-                </template>
-            </EmptyState>
-
             <template v-else>
-                <ComparisonTable :comparisons="comparisons.data">
-                    <template #actions="{ comparison }">
-                        <button
-                            type="button"
-                            class="rounded-md p-1.5 text-muted transition hover:text-removed disabled:opacity-50"
-                            :disabled="deleting === comparison.id"
-                            aria-label="Delete comparison"
-                            @click="destroy(comparison)"
-                        >
-                            <svg
-                                class="size-4"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.5"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                aria-hidden="true"
+                <div class="mt-8">
+                    <ComparisonTable :comparisons="comparisons.data">
+                        <template #actions="{ comparison }">
+                            <button
+                                type="button"
+                                class="p-1.5 text-faint transition-colors hover:text-removed disabled:opacity-50"
+                                :disabled="deleting === comparison.id"
+                                aria-label="Delete comparison"
+                                @click="destroy(comparison)"
                             >
-                                <path
-                                    d="M4 7h16M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7m2 0v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V7"
-                                />
-                            </svg>
-                        </button>
-                    </template>
-                </ComparisonTable>
+                                <svg
+                                    class="size-4"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        d="M4 7h16M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7m2 0v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V7"
+                                    />
+                                </svg>
+                            </button>
+                        </template>
+                    </ComparisonTable>
+                </div>
 
                 <div
                     v-if="comparisons.last_page > 1"
-                    class="flex items-center justify-between text-sm"
+                    class="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-line pt-5"
                 >
-                    <p class="text-muted">
+                    <p class="font-mono text-xs text-muted tabular-nums">
                         Showing {{ comparisons.from }}–{{ comparisons.to }} of
-                        {{ comparisons.total.toLocaleString() }}
+                        {{ count.toLocaleString() }}
                     </p>
 
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-x-5">
                         <button
                             type="button"
-                            class="rounded-lg border border-line bg-surface px-3 py-1.5 font-medium text-ink transition hover:bg-canvas disabled:opacity-50"
+                            class="text-sm text-ink-soft transition-colors hover:text-ink disabled:cursor-not-allowed disabled:text-faint"
                             :disabled="comparisons.current_page <= 1"
                             @click="visit(comparisons.current_page - 1)"
                         >
-                            Previous
+                            ← Previous
                         </button>
-                        <span class="text-muted">
-                            Page {{ comparisons.current_page }} of
+
+                        <span class="font-mono text-xs text-faint tabular-nums">
+                            {{ comparisons.current_page }} /
                             {{ comparisons.last_page }}
                         </span>
+
                         <button
                             type="button"
-                            class="rounded-lg border border-line bg-surface px-3 py-1.5 font-medium text-ink transition hover:bg-canvas disabled:opacity-50"
+                            class="text-sm text-ink-soft transition-colors hover:text-ink disabled:cursor-not-allowed disabled:text-faint"
                             :disabled="
                                 comparisons.current_page >=
                                 comparisons.last_page
                             "
                             @click="visit(comparisons.current_page + 1)"
                         >
-                            Next
+                            Next →
                         </button>
                     </div>
                 </div>

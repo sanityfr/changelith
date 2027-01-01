@@ -25,7 +25,8 @@ function submit(): void {
     >
         <p
             v-if="status"
-            class="mb-5 rounded-lg border border-added/30 bg-added/10 px-3 py-2 text-sm text-added"
+            class="mb-6 border-l-2 border-added bg-added-soft/70 px-3.5 py-2.5 text-sm text-added"
+            role="status"
         >
             {{ status }}
         </p>
@@ -47,10 +48,10 @@ function submit(): void {
             >
         </form>
 
-        <p class="mt-6 text-center text-sm text-muted">
+        <p class="mt-6 border-t border-line pt-5 text-sm text-muted">
             <Link
                 href="/login"
-                class="font-medium text-primary hover:text-primary-strong"
+                class="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink"
             >
                 Back to sign in
             </Link>

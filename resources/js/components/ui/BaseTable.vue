@@ -27,17 +27,19 @@ function alignClass(align: TableColumn['align']): string {
 </script>
 
 <template>
-    <div class="overflow-x-auto rounded-xl border border-line bg-surface">
+    <div class="overflow-x-auto">
         <table class="w-full border-collapse text-sm">
             <thead>
-                <tr class="border-b border-line">
+                <tr class="border-b border-line-strong">
                     <th
                         v-for="column in columns"
                         :key="column.key"
                         scope="col"
-                        class="px-4 py-3 font-medium text-muted whitespace-nowrap"
+                        class="eyebrow px-4 py-3 whitespace-nowrap"
                         :class="alignClass(column.align)"
-                        :style="column.width ? { width: column.width } : undefined"
+                        :style="
+                            column.width ? { width: column.width } : undefined
+                        "
                     >
                         {{ column.label }}
                     </th>

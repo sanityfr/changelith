@@ -18,7 +18,9 @@ const emit = defineEmits<{
     'update:modelValue': [value: string];
 }>();
 
-const describedBy = computed(() => (props.error ? `${props.id}-error` : undefined));
+const describedBy = computed(() =>
+    props.error ? `${props.id}-error` : undefined,
+);
 
 function onInput(event: Event): void {
     emit('update:modelValue', (event.target as HTMLInputElement).value);
@@ -27,7 +29,7 @@ function onInput(event: Event): void {
 
 <template>
     <div class="space-y-1.5">
-        <label :for="id" class="block text-sm font-medium text-ink">
+        <label :for="id" class="eyebrow block">
             {{ label }}
         </label>
 
@@ -42,12 +44,16 @@ function onInput(event: Event): void {
             v-focus="autofocus ?? false"
             :aria-invalid="error ? 'true' : undefined"
             :aria-describedby="describedBy"
-            class="block w-full rounded-lg border bg-surface px-3 py-2 text-sm text-ink shadow-xs transition outline-none placeholder:text-muted/60 focus:ring-2 focus:ring-primary/20 disabled:opacity-60 cursor-pointer"
-            :class="error ? 'border-removed focus:border-removed' : 'border-line focus:border-primary'"
+            class="block w-full rounded-md border bg-surface px-3 py-2 text-sm text-ink transition-colors outline-none placeholder:text-faint disabled:opacity-60"
+            :class="
+                error
+                    ? 'border-removed focus:border-removed focus:ring-2 focus:ring-removed/15'
+                    : 'border-line-strong focus:border-primary focus:ring-2 focus:ring-primary/15'
+            "
             @input="onInput"
         />
 
-        <p v-if="error" :id="`${id}-error`" class="text-sm text-removed">
+        <p v-if="error" :id="`${id}-error`" class="text-xs text-removed">
             {{ error }}
         </p>
     </div>

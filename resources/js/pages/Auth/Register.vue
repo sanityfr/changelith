@@ -69,11 +69,11 @@ function submit(): void {
             >
         </form>
 
-        <p class="mt-6 text-center text-sm text-muted">
+        <p class="mt-6 border-t border-line pt-5 text-sm text-muted">
             Already have an account?
             <Link
                 href="/login"
-                class="font-medium text-primary hover:text-primary-strong"
+                class="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink"
             >
                 Sign in
             </Link>

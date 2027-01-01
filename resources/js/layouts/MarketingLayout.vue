@@ -8,8 +8,9 @@ defineProps<{
 }>();
 
 const navLinks = [
-    { label: 'Features', href: '#features' },
     { label: 'How it works', href: '#how-it-works' },
+    { label: 'Features', href: '#features' },
+    { label: 'The four marks', href: '#marks' },
     { label: 'FAQ', href: '#faq' },
 ];
 
@@ -17,7 +18,7 @@ const mobileNavOpen = ref(false);
 </script>
 
 <template>
-    <div class="flex min-h-screen flex-col bg-surface text-ink">
+    <div class="flex min-h-screen flex-col bg-canvas text-ink">
         <Head :title="title">
             <meta
                 v-if="description"
@@ -27,62 +28,52 @@ const mobileNavOpen = ref(false);
         </Head>
 
         <header
-            class="sticky top-0 z-40 border-b border-line/70 bg-surface/80 backdrop-blur-md"
+            class="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur-md"
         >
             <div
-                class="mx-auto flex h-16 w-full max-w-6xl items-center gap-6 px-4 sm:px-6 lg:px-8"
+                class="mx-auto flex h-16 w-full max-w-7xl items-center gap-8 px-4 sm:px-6 lg:px-10"
             >
-                <Link href="/" class="flex items-center gap-2.5">
+                <Link href="/" class="flex items-baseline gap-2">
                     <span
-                        class="flex size-8 items-center justify-center rounded-lg text-sm font-semibold text-white shadow-xs"
-                        style="
-                            background-image: linear-gradient(
-                                135deg,
-                                #3b82f6,
-                                #1d4ed8
-                            );
-                        "
+                        class="flex size-6 items-center justify-center rounded-sm bg-ink font-serif text-sm text-canvas"
                         aria-hidden="true"
+                        >C</span
                     >
-                        C
-                    </span>
-                    <span class="text-base font-semibold tracking-tight">
-                        Changelith
-                    </span>
+                    <span class="font-serif text-xl text-ink">Changelith</span>
                 </Link>
 
                 <nav
-                    class="hidden items-center gap-1 md:flex"
+                    class="hidden items-center gap-x-7 text-sm text-muted md:flex"
                     aria-label="Main"
                 >
                     <a
                         v-for="link in navLinks"
                         :key="link.href"
                         :href="link.href"
-                        class="rounded-lg px-3 py-2 text-sm font-medium text-muted transition hover:text-ink"
+                        class="transition-colors hover:text-ink"
                     >
                         {{ link.label }}
                     </a>
                 </nav>
 
-                <div class="ml-auto hidden items-center gap-2 md:flex">
+                <div class="ml-auto hidden items-center gap-x-6 md:flex">
                     <Link
                         href="/login"
-                        class="rounded-lg px-3.5 py-2 text-sm font-medium text-ink transition hover:bg-canvas"
+                        class="text-sm text-muted transition-colors hover:text-ink"
                     >
                         Log in
                     </Link>
                     <Link
                         href="/register"
-                        class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-primary-strong"
+                        class="inline-flex items-center rounded-md bg-ink px-3.5 py-2 text-sm font-medium tracking-tight text-canvas transition-colors hover:bg-ink-soft"
                     >
-                        Get started
+                        Start comparing
                     </Link>
                 </div>
 
                 <button
                     type="button"
-                    class="ml-auto rounded-md p-2 text-muted transition hover:text-ink md:hidden"
+                    class="ml-auto p-1.5 text-muted transition-colors hover:text-ink md:hidden"
                     aria-label="Toggle navigation"
                     @click="mobileNavOpen = !mobileNavOpen"
                 >
@@ -91,7 +82,7 @@ const mobileNavOpen = ref(false);
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="2"
+                        stroke-width="1.75"
                         stroke-linecap="round"
                         aria-hidden="true"
                     >
@@ -108,29 +99,30 @@ const mobileNavOpen = ref(false);
 
             <div
                 v-if="mobileNavOpen"
-                class="border-t border-line bg-surface px-4 py-3 md:hidden"
+                class="border-t border-line bg-canvas px-4 py-4 sm:px-6 md:hidden"
             >
                 <a
                     v-for="link in navLinks"
                     :key="link.href"
                     :href="link.href"
-                    class="block rounded-lg px-3 py-2.5 text-sm font-medium text-muted transition hover:bg-canvas hover:text-ink"
+                    class="block border-b border-line py-3 text-sm text-muted transition-colors hover:text-ink"
                     @click="mobileNavOpen = false"
                 >
                     {{ link.label }}
                 </a>
-                <div class="mt-2 flex flex-col gap-2 border-t border-line pt-3">
+
+                <div class="mt-5 flex items-center gap-x-6">
                     <Link
                         href="/login"
-                        class="rounded-lg border border-line px-4 py-2.5 text-center text-sm font-medium text-ink transition hover:bg-canvas"
+                        class="text-sm text-muted transition-colors hover:text-ink"
                     >
                         Log in
                     </Link>
                     <Link
                         href="/register"
-                        class="rounded-lg bg-primary px-4 py-2.5 text-center text-sm font-medium text-white transition hover:bg-primary-strong"
+                        class="inline-flex items-center rounded-md bg-ink px-3.5 py-2 text-sm font-medium tracking-tight text-canvas"
                     >
-                        Get started
+                        Start comparing
                     </Link>
                 </div>
             </div>
@@ -140,59 +132,60 @@ const mobileNavOpen = ref(false);
             <slot />
         </main>
 
-        <footer class="border-t border-line bg-canvas">
+        <footer class="border-t border-line-strong bg-surface">
             <div
-                class="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-12 sm:px-6 lg:flex-row lg:justify-between lg:px-8"
+                class="mx-auto grid w-full max-w-7xl gap-x-14 gap-y-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:px-10"
             >
-                <div class="max-w-xs">
-                    <div class="flex items-center gap-2.5">
+                <div class="lg:col-span-5">
+                    <span class="flex items-baseline gap-2">
                         <span
-                            class="flex size-8 items-center justify-center rounded-lg text-sm font-semibold text-white"
-                            style="
-                                background-image: linear-gradient(
-                                    135deg,
-                                    #3b82f6,
-                                    #1d4ed8
-                                );
-                            "
+                            class="flex size-6 items-center justify-center rounded-sm bg-ink font-serif text-sm text-canvas"
                             aria-hidden="true"
+                            >C</span
                         >
-                            C
-                        </span>
-                        <span class="text-base font-semibold tracking-tight">
+                        <span class="font-serif text-xl text-ink">
                             Changelith
                         </span>
-                    </div>
-                    <p class="mt-3 text-sm leading-relaxed text-muted">
-                        Compare two CSV files and see exactly what changed —
-                        added, removed, modified or unchanged, down to the cell.
+                    </span>
+                    <p class="mt-4 max-w-sm text-sm leading-relaxed text-muted">
+                        A CSV comparison workspace. Two files in, an honest
+                        account of what changed out — added, removed, modified
+                        or untouched, down to the cell.
                     </p>
                 </div>
 
-                <div class="grid grid-cols-2 gap-8 sm:grid-cols-3">
+                <nav
+                    class="grid gap-x-10 gap-y-8 sm:grid-cols-3 lg:col-span-7"
+                    aria-label="Footer"
+                >
                     <div>
-                        <h2
-                            class="text-xs font-semibold tracking-wide text-ink uppercase"
-                        >
-                            Product
-                        </h2>
-                        <ul class="mt-3 space-y-2 text-sm text-muted">
+                        <h2 class="eyebrow">Product</h2>
+                        <ul class="mt-4 space-y-2.5 text-sm text-muted">
+                            <li>
+                                <a
+                                    href="#how-it-works"
+                                    class="transition-colors hover:text-ink"
+                                    >How it works</a
+                                >
+                            </li>
                             <li>
                                 <a
                                     href="#features"
-                                    class="transition hover:text-ink"
+                                    class="transition-colors hover:text-ink"
                                     >Features</a
                                 >
                             </li>
                             <li>
                                 <a
-                                    href="#how-it-works"
-                                    class="transition hover:text-ink"
-                                    >How it works</a
+                                    href="#marks"
+                                    class="transition-colors hover:text-ink"
+                                    >The four marks</a
                                 >
                             </li>
                             <li>
-                                <a href="#faq" class="transition hover:text-ink"
+                                <a
+                                    href="#faq"
+                                    class="transition-colors hover:text-ink"
                                     >FAQ</a
                                 >
                             </li>
@@ -200,23 +193,19 @@ const mobileNavOpen = ref(false);
                     </div>
 
                     <div>
-                        <h2
-                            class="text-xs font-semibold tracking-wide text-ink uppercase"
-                        >
-                            Account
-                        </h2>
-                        <ul class="mt-3 space-y-2 text-sm text-muted">
+                        <h2 class="eyebrow">Account</h2>
+                        <ul class="mt-4 space-y-2.5 text-sm text-muted">
                             <li>
                                 <Link
                                     href="/login"
-                                    class="transition hover:text-ink"
+                                    class="transition-colors hover:text-ink"
                                     >Log in</Link
                                 >
                             </li>
                             <li>
                                 <Link
                                     href="/register"
-                                    class="transition hover:text-ink"
+                                    class="transition-colors hover:text-ink"
                                     >Create an account</Link
                                 >
                             </li>
@@ -224,32 +213,28 @@ const mobileNavOpen = ref(false);
                     </div>
 
                     <div>
-                        <h2
-                            class="text-xs font-semibold tracking-wide text-ink uppercase"
-                        >
-                            Source
-                        </h2>
-                        <ul class="mt-3 space-y-2 text-sm text-muted">
+                        <h2 class="eyebrow">Source</h2>
+                        <ul class="mt-4 space-y-2.5 text-sm text-muted">
                             <li>
                                 <a
                                     href="https://github.com/sanityfr/changelith"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    class="transition hover:text-ink"
+                                    class="transition-colors hover:text-ink"
                                     >GitHub</a
                                 >
                             </li>
                         </ul>
                     </div>
-                </div>
+                </nav>
             </div>
 
             <div class="border-t border-line">
                 <p
-                    class="mx-auto w-full max-w-6xl px-4 py-5 text-xs text-muted sm:px-6 lg:px-8"
+                    class="mx-auto w-full max-w-7xl px-4 py-5 font-mono text-[11px] tracking-wider text-faint uppercase sm:px-6 lg:px-10"
                 >
-                    © {{ new Date().getFullYear() }} Changelith. Compare files.
-                    Understand every change.
+                    © {{ new Date().getFullYear() }} Changelith — compare files,
+                    understand every change
                 </p>
             </div>
         </footer>

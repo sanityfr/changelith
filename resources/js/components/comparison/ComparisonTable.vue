@@ -28,13 +28,13 @@ function formatDate(value: string | null): string {
             <tr
                 v-for="comparison in comparisons"
                 :key="comparison.id"
-                class="border-b border-line/60 last:border-0"
+                class="border-b border-line"
             >
                 <td class="px-4 py-3">
                     <div class="flex items-center gap-2">
                         <Link
                             :href="`/comparisons/${comparison.id}`"
-                            class="font-medium text-ink transition hover:text-primary"
+                            class="font-medium text-ink transition-colors hover:text-primary"
                         >
                             {{ comparison.name }}
                         </Link>
@@ -44,7 +44,7 @@ function formatDate(value: string | null): string {
                             :status="comparison.status"
                         />
                     </div>
-                    <p class="mt-0.5 truncate text-xs text-muted">
+                    <p class="mt-1 truncate font-mono text-xs text-muted">
                         {{ comparison.old_file_name }} →
                         {{ comparison.new_file_name }}
                     </p>
@@ -72,7 +72,9 @@ function formatDate(value: string | null): string {
                     <span v-else class="text-muted">—</span>
                 </td>
 
-                <td class="px-4 py-3 whitespace-nowrap text-muted">
+                <td
+                    class="px-4 py-3 font-mono text-xs whitespace-nowrap text-muted tabular-nums"
+                >
                     {{ formatDate(comparison.created_at) }}
                 </td>
 
@@ -85,14 +87,10 @@ function formatDate(value: string | null): string {
 
     <!--
         Below the `sm` breakpoint a wide table would shrink or scroll, so each
-        comparison becomes a stacked card instead.
+        comparison becomes a ruled entry instead.
     -->
-    <ul class="space-y-3 sm:hidden">
-        <li
-            v-for="comparison in comparisons"
-            :key="comparison.id"
-            class="rounded-xl border border-line bg-surface p-4"
-        >
+    <ul class="divide-y divide-line sm:hidden">
+        <li v-for="comparison in comparisons" :key="comparison.id" class="py-4">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
@@ -107,7 +105,7 @@ function formatDate(value: string | null): string {
                             :status="comparison.status"
                         />
                     </div>
-                    <p class="mt-0.5 truncate text-xs text-muted">
+                    <p class="mt-1 truncate font-mono text-xs text-muted">
                         {{ comparison.old_file_name }} →
                         {{ comparison.new_file_name }}
                     </p>
@@ -131,7 +129,7 @@ function formatDate(value: string | null): string {
                 </BaseBadge>
             </div>
 
-            <p class="mt-2 text-xs text-muted">
+            <p class="mt-3 font-mono text-xs text-faint tabular-nums">
                 {{ formatDate(comparison.created_at) }}
             </p>
         </li>

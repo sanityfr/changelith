@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
 
-import ComparisonFilters from '@/components/comparison/ComparisonFilters.vue';
 import ComparisonResultsTable from '@/components/comparison/ComparisonResultsTable.vue';
 import ComparisonSharePanel from '@/components/comparison/ComparisonSharePanel.vue';
 import ComparisonStatusBadge from '@/components/comparison/ComparisonStatusBadge.vue';
-import ComparisonSummaryCards from '@/components/comparison/ComparisonSummaryCards.vue';
+import ComparisonSummary from '@/components/comparison/ComparisonSummary.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type {
     ChangeType,
@@ -108,13 +107,6 @@ const createdAt = computed(() =>
         : '—',
 );
 
-/** Record count and timestamp under the title; the count only exists once run. */
-const meta = computed(() =>
-    isCompleted.value
-        ? `${total.value.toLocaleString()} records · ${createdAt.value}`
-        : createdAt.value,
-);
-
 function visit(overrides: {
     change_type?: ChangeType | null;
     search?: string | null;
@@ -192,188 +184,200 @@ onBeforeUnmount(stopPolling);
 </script>
 
 <template>
-    <AppLayout :title="comparison.name">
-        <div class="mx-auto max-w-5xl space-y-6">
-            <div class="flex flex-wrap items-start justify-between gap-4">
-                <div class="min-w-0">
-                    <Link
-                        href="/dashboard"
-                        class="text-xs font-medium text-muted hover:text-ink"
-                    >
-                        ← Dashboard
-                    </Link>
-                    <h2
-                        class="mt-1 truncate text-lg font-semibold tracking-tight text-ink"
-                    >
-                        {{ comparison.name }}
-                    </h2>
-                    <p class="mt-1 text-xs text-muted">
-                        Matched by
-                        <span class="font-medium text-ink">
-                            {{ comparison.identifier_column }}
-                        </span>
-                        · {{ meta }}
-                    </p>
-                </div>
-
-                <div class="flex items-center gap-2">
-                    <ComparisonStatusBadge :status="comparison.status" />
-
-                    <a
-                        v-if="isCompleted"
-                        :href="exportUrl"
-                        class="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-canvas"
-                    >
-                        <svg
-                            class="size-4 text-muted"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.5"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true"
-                        >
-                            <path d="M12 4v12m0 0-4-4m4 4 4-4" />
-                            <path d="M4 20h16" />
-                        </svg>
-                        Export CSV
-                    </a>
-                </div>
-            </div>
+    <AppLayout title="Comparisons">
+        <div class="mx-auto max-w-6xl">
+            <!--
+                Declared inside the layout's slot on purpose: Inertia keeps the
+                last-mounted `Head` title, so this has to come after the
+                layout's own, or the tab would read "Comparisons".
+            -->
+            <Head :title="comparison.name" />
 
             <!--
-                Hand off a finished comparison with a read-only link (G6).
-                Only completed runs have results worth sharing.
+                The header carries the identity of this run: which two files were
+                compared, on what key, and how the worker is doing.
             -->
-            <ComparisonSharePanel
-                v-if="isCompleted"
-                :comparison-id="comparison.id"
-                :share-token="comparison.share_token"
-            />
-
-            <!--
-                A queued comparison has no results yet: the worker either has
-                not started (pending) or is comparing the files (processing).
-            -->
-            <div
-                v-if="!isCompleted && !isFailed"
-                class="flex flex-col items-center gap-3 rounded-xl border border-line bg-surface px-6 py-12 text-center"
-            >
-                <svg
-                    class="size-6 animate-spin text-primary"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
+            <header class="border-b border-line-strong pb-7">
+                <div
+                    class="flex flex-wrap items-start justify-between gap-x-10 gap-y-6"
                 >
-                    <circle
-                        cx="12"
-                        cy="12"
-                        r="9"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        class="opacity-20"
-                    />
-                    <path
-                        d="M21 12a9 9 0 0 0-9-9"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                    />
-                </svg>
-
-                <div class="w-full max-w-sm">
-                    <p class="text-sm font-medium text-ink">
-                        Comparison in progress
-                    </p>
-
-                    <!--
-                        Once the worker has a real count, show it — a true
-                        current/total, never a client-side guess (G3).
-                    -->
-                    <template v-if="progress.label">
-                        <div
-                            class="mt-3 flex items-center justify-between text-xs text-muted"
+                    <div class="min-w-0 flex-1">
+                        <h1
+                            class="display text-4xl text-ink sm:text-5xl lg:text-[3.25rem]"
                         >
-                            <span>{{ progress.label }}</span>
-                            <span>
-                                {{ progress.current.toLocaleString() }} /
-                                {{ progress.total.toLocaleString() }}
-                            </span>
-                        </div>
-                        <div
-                            class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-canvas"
-                            role="progressbar"
-                            :aria-valuenow="progress.current"
-                            :aria-valuemin="0"
-                            :aria-valuemax="progress.total"
+                            {{ comparison.name }}
+                        </h1>
+
+                        <p
+                            class="mt-5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-muted"
                         >
-                            <div
-                                class="h-full rounded-full bg-primary transition-all duration-500"
-                                :style="{ width: `${progress.percent}%` }"
-                            />
-                        </div>
+                            <span class="truncate">{{
+                                comparison.old_file_name
+                            }}</span>
+                            <span class="text-faint" aria-hidden="true">→</span>
+                            <span class="truncate">{{
+                                comparison.new_file_name
+                            }}</span>
+                        </p>
+                    </div>
+
+                    <div class="flex shrink-0 items-center gap-3">
+                        <ComparisonStatusBadge :status="comparison.status" />
+
+                        <a
+                            v-if="isCompleted"
+                            :href="exportUrl"
+                            class="inline-flex items-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-sm font-medium tracking-tight text-ink transition-colors hover:bg-sheet"
+                        >
+                            <svg
+                                class="size-4 text-muted"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.5"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M12 4v12m0 0-4-4m4 4 4-4" />
+                                <path d="M4 20h16" />
+                            </svg>
+                            Export
+                        </a>
+                    </div>
+                </div>
+
+                <p class="mt-6 text-xs text-muted">
+                    Matched on
+                    <span class="font-mono text-ink-soft">{{
+                        comparison.identifier_column
+                    }}</span>
+                    <template v-if="isCompleted">
+                        ·
+                        <span class="font-mono tabular-nums">{{
+                            total.toLocaleString()
+                        }}</span>
+                        records
                     </template>
-                    <p v-else class="mt-1 text-sm text-muted">
-                        {{ statusMessage }}
+                    ·
+                    <span class="font-mono tabular-nums">{{ createdAt }}</span>
+                </p>
+            </header>
+
+            <!--
+                A queued comparison has no results yet, so the page shows the
+                run itself rather than an empty table.
+            -->
+            <section
+                v-if="!isCompleted && !isFailed"
+                class="border-b border-line py-12"
+            >
+                <p class="eyebrow">
+                    {{ comparison.status === 'pending' ? 'Queued' : 'Running' }}
+                </p>
+
+                <div
+                    class="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-6"
+                >
+                    <div class="max-w-xl">
+                        <p class="display text-3xl text-ink sm:text-4xl">
+                            {{ progress.label ?? 'Comparison in progress' }}
+                        </p>
+                        <p class="mt-3 text-sm text-muted">
+                            {{ statusMessage }}
+                        </p>
+                    </div>
+
+                    <!-- An honest count of rows handled, straight from the worker. -->
+                    <p
+                        v-if="progress.label"
+                        class="font-mono text-3xl text-ink tabular-nums sm:text-4xl"
+                    >
+                        {{ progress.current.toLocaleString() }}
+                        <span class="text-faint"
+                            >/ {{ progress.total.toLocaleString() }}</span
+                        >
                     </p>
+                </div>
+
+                <div v-if="progress.label" class="mt-8 max-w-2xl">
+                    <div
+                        class="h-px w-full bg-line-strong"
+                        role="progressbar"
+                        :aria-valuenow="progress.current"
+                        :aria-valuemin="0"
+                        :aria-valuemax="progress.total"
+                    >
+                        <div
+                            class="h-px bg-ink transition-all duration-500"
+                            :style="{ width: `${progress.percent}%` }"
+                        />
+                    </div>
+                    <div
+                        class="mt-3 flex items-center justify-between font-mono text-[11px] tracking-wider text-faint uppercase"
+                    >
+                        <span>{{ progress.label }}</span>
+                        <span class="tabular-nums"
+                            >{{ progress.percent }}%</span
+                        >
+                    </div>
                 </div>
 
                 <button
                     type="button"
-                    class="rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink transition hover:bg-canvas"
+                    class="mt-8 text-sm text-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
                     @click="refresh"
                 >
-                    Refresh
+                    Refresh now
                 </button>
-            </div>
+            </section>
 
             <!-- The worker gave up; show why rather than an empty results table. -->
-            <div
+            <section
                 v-else-if="isFailed"
-                class="rounded-xl border border-removed/30 bg-removed/5 px-6 py-8"
+                class="mt-8 border-l-2 border-removed bg-removed-soft/40 py-6 pr-6 pl-6"
             >
-                <p class="text-sm font-semibold text-removed">
-                    This comparison could not be completed
+                <p class="eyebrow text-removed">Failed</p>
+
+                <p class="display mt-4 text-3xl text-ink">
+                    This comparison could not be completed.
                 </p>
-                <p class="mt-2 text-sm text-muted">
+
+                <p class="mt-4 max-w-2xl font-mono text-xs text-removed">
                     {{
                         comparison.failure_reason ??
                         'Something went wrong while comparing the files.'
                     }}
                 </p>
 
-                <div class="mt-4 flex flex-wrap items-center gap-3">
+                <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
                     <!--
                         The uploads are still archived under the comparison, so
                         a retry re-runs it with the configuration it already has.
                     -->
                     <button
                         type="button"
-                        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-strong"
+                        class="inline-flex items-center justify-center gap-2 rounded-md bg-ink px-4 py-2.5 text-sm font-medium tracking-tight text-canvas transition-colors hover:bg-ink-soft"
                         @click="retry"
                     >
-                        Try again
+                        Run it again
                     </button>
                     <Link
                         href="/comparisons/create"
-                        class="text-sm font-medium text-muted transition hover:text-ink"
+                        class="text-sm text-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
                     >
                         Start a new comparison
                     </Link>
                 </div>
-            </div>
+            </section>
 
             <template v-else>
-                <ComparisonSummaryCards
-                    :added="comparison.total_added"
-                    :removed="comparison.total_removed"
-                    :modified="comparison.total_modified"
-                    :unchanged="comparison.total_unchanged"
-                />
-
-                <div class="space-y-4">
-                    <ComparisonFilters
+                <!--
+                    Reading the diff and narrowing it are the same gesture, so
+                    the summary figures are themselves the filter.
+                -->
+                <div class="mt-10">
+                    <ComparisonSummary
                         :active="filters.change_type"
                         :search="filters.search ?? ''"
                         :counts="filterCounts"
@@ -384,50 +388,70 @@ onBeforeUnmount(stopPolling);
                             (term) => visit({ search: term || null, page: 1 })
                         "
                     />
+                </div>
 
+                <div
+                    v-if="columns.length > 0"
+                    class="mt-7 flex flex-wrap items-baseline gap-x-3 gap-y-1"
+                >
+                    <span class="eyebrow shrink-0">Columns</span>
+                    <p class="font-mono text-xs break-all text-muted">
+                        {{ columns.join('  ·  ') }}
+                    </p>
+                </div>
+
+                <div class="mt-5">
                     <ComparisonResultsTable
                         :results="results.data"
                         :columns="columns"
                     />
+                </div>
 
-                    <div
-                        v-if="results.last_page > 1"
-                        class="flex items-center justify-between text-sm"
-                    >
-                        <p class="text-muted">
-                            Showing {{ results.from }}–{{ results.to }} of
-                            {{ results.total.toLocaleString() }}
-                        </p>
+                <div
+                    v-if="results.last_page > 1"
+                    class="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-line pt-5"
+                >
+                    <p class="font-mono text-xs text-muted tabular-nums">
+                        Showing {{ results.from }}–{{ results.to }} of
+                        {{ results.total.toLocaleString() }}
+                    </p>
 
-                        <div class="flex items-center gap-2">
-                            <button
-                                type="button"
-                                class="rounded-lg border border-line bg-surface px-3 py-1.5 font-medium text-ink transition hover:bg-canvas disabled:opacity-50"
-                                :disabled="results.current_page <= 1"
-                                @click="
-                                    visit({ page: results.current_page - 1 })
-                                "
-                            >
-                                Previous
-                            </button>
-                            <span class="text-muted">
-                                Page {{ results.current_page }} of
-                                {{ results.last_page }}
-                            </span>
-                            <button
-                                type="button"
-                                class="rounded-lg border border-line bg-surface px-3 py-1.5 font-medium text-ink transition hover:bg-canvas disabled:opacity-50"
-                                :disabled="
-                                    results.current_page >= results.last_page
-                                "
-                                @click="
-                                    visit({ page: results.current_page + 1 })
-                                "
-                            >
-                                Next
-                            </button>
-                        </div>
+                    <div class="flex items-center gap-x-5">
+                        <button
+                            type="button"
+                            class="text-sm text-ink-soft transition-colors hover:text-ink disabled:cursor-not-allowed disabled:text-faint"
+                            :disabled="results.current_page <= 1"
+                            @click="visit({ page: results.current_page - 1 })"
+                        >
+                            ← Previous
+                        </button>
+
+                        <span class="font-mono text-xs text-faint tabular-nums">
+                            {{ results.current_page }} / {{ results.last_page }}
+                        </span>
+
+                        <button
+                            type="button"
+                            class="text-sm text-ink-soft transition-colors hover:text-ink disabled:cursor-not-allowed disabled:text-faint"
+                            :disabled="
+                                results.current_page >= results.last_page
+                            "
+                            @click="visit({ page: results.current_page + 1 })"
+                        >
+                            Next →
+                        </button>
                     </div>
+                </div>
+
+                <!--
+                    Hand off a finished comparison with a read-only link (G6).
+                    Secondary to the results, so it stays at the foot of the page.
+                -->
+                <div class="mt-12">
+                    <ComparisonSharePanel
+                        :comparison-id="comparison.id"
+                        :share-token="comparison.share_token"
+                    />
                 </div>
             </template>
         </div>

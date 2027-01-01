@@ -2,9 +2,8 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-import ComparisonFilters from '@/components/comparison/ComparisonFilters.vue';
 import ComparisonResultsTable from '@/components/comparison/ComparisonResultsTable.vue';
-import ComparisonSummaryCards from '@/components/comparison/ComparisonSummaryCards.vue';
+import ComparisonSummary from '@/components/comparison/ComparisonSummary.vue';
 import type {
     ChangeType,
     ComparisonResultRow,
@@ -102,87 +101,98 @@ function visit(overrides: {
     <Head :title="comparison.name" />
 
     <div class="min-h-screen bg-canvas">
-        <header class="border-b border-line bg-surface">
+        <header class="border-b border-line">
             <div
-                class="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8"
+                class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-10"
             >
-                <div class="flex items-center gap-2.5">
+                <span class="flex items-baseline gap-2">
                     <span
-                        class="flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-white"
+                        class="flex size-6 items-center justify-center rounded-sm bg-ink font-serif text-sm text-canvas"
                         aria-hidden="true"
+                        >C</span
                     >
-                        C
-                    </span>
-                    <span class="text-sm font-semibold tracking-tight text-ink">
-                        Changelith
-                    </span>
-                </div>
-
-                <span
-                    class="rounded-full bg-canvas px-3 py-1 text-xs font-medium text-muted"
-                >
-                    Read-only shared link
+                    <span class="font-serif text-xl text-ink">Changelith</span>
                 </span>
+
+                <p
+                    class="font-mono text-[11px] tracking-wider text-muted uppercase"
+                >
+                    Read-only · shared link
+                </p>
             </div>
         </header>
 
-        <main class="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
-            <div class="flex flex-wrap items-start justify-between gap-4">
-                <div class="min-w-0">
-                    <h1
-                        class="truncate text-lg font-semibold tracking-tight text-ink"
+        <main class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-10 lg:py-14">
+            <header class="border-b border-line-strong pb-7">
+                <div
+                    class="flex flex-wrap items-start justify-between gap-x-10 gap-y-6"
+                >
+                    <div class="min-w-0 flex-1">
+                        <h1
+                            class="display text-4xl text-ink sm:text-5xl lg:text-[3.25rem]"
+                        >
+                            {{ comparison.name }}
+                        </h1>
+
+                        <p
+                            class="mt-5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-muted"
+                        >
+                            <span class="truncate">{{
+                                comparison.old_file_name
+                            }}</span>
+                            <span class="text-faint" aria-hidden="true">→</span>
+                            <span class="truncate">{{
+                                comparison.new_file_name
+                            }}</span>
+                        </p>
+                    </div>
+
+                    <a
+                        v-if="isCompleted"
+                        :href="exportUrl"
+                        class="inline-flex shrink-0 items-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-sm font-medium tracking-tight text-ink transition-colors hover:bg-sheet"
                     >
-                        {{ comparison.name }}
-                    </h1>
-                    <p class="mt-1 text-xs text-muted">
-                        Matched by
-                        <span class="font-medium text-ink">
-                            {{ comparison.identifier_column }}
-                        </span>
-                        · {{ total.toLocaleString() }} records ·
-                        {{ createdAt }}
-                    </p>
+                        <svg
+                            class="size-4 text-muted"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M12 4v12m0 0-4-4m4 4 4-4" />
+                            <path d="M4 20h16" />
+                        </svg>
+                        Download
+                    </a>
                 </div>
 
-                <a
-                    v-if="isCompleted"
-                    :href="exportUrl"
-                    class="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-canvas"
-                >
-                    <svg
-                        class="size-4 text-muted"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                    >
-                        <path d="M12 4v12m0 0-4-4m4 4 4-4" />
-                        <path d="M4 20h16" />
-                    </svg>
-                    Download CSV
-                </a>
-            </div>
+                <p class="mt-6 text-xs text-muted">
+                    Matched on
+                    <span class="font-mono text-ink-soft">{{
+                        comparison.identifier_column
+                    }}</span>
+                    ·
+                    <span class="font-mono tabular-nums">{{
+                        total.toLocaleString()
+                    }}</span>
+                    records ·
+                    <span class="font-mono tabular-nums">{{ createdAt }}</span>
+                </p>
+            </header>
 
-            <div
+            <section
                 v-if="!isCompleted"
-                class="mt-6 rounded-xl border border-line bg-surface px-6 py-12 text-center text-sm text-muted"
+                class="border-b border-line py-14 text-sm text-muted"
             >
                 These results are not available.
-            </div>
+            </section>
 
-            <div v-else class="mt-6 space-y-6">
-                <ComparisonSummaryCards
-                    :added="comparison.total_added"
-                    :removed="comparison.total_removed"
-                    :modified="comparison.total_modified"
-                    :unchanged="comparison.total_unchanged"
-                />
-
-                <div class="space-y-4">
-                    <ComparisonFilters
+            <template v-else>
+                <div class="mt-10">
+                    <ComparisonSummary
                         :active="filters.change_type"
                         :search="filters.search ?? ''"
                         :counts="filterCounts"
@@ -193,59 +203,77 @@ function visit(overrides: {
                             (term) => visit({ search: term || null, page: 1 })
                         "
                     />
+                </div>
 
+                <div
+                    v-if="columns.length > 0"
+                    class="mt-7 flex flex-wrap items-baseline gap-x-3 gap-y-1"
+                >
+                    <span class="eyebrow shrink-0">Columns</span>
+                    <p class="font-mono text-xs break-all text-muted">
+                        {{ columns.join('  ·  ') }}
+                    </p>
+                </div>
+
+                <div class="mt-5">
                     <ComparisonResultsTable
                         :results="results.data"
                         :columns="columns"
                     />
-
-                    <div
-                        v-if="results.last_page > 1"
-                        class="flex items-center justify-between text-sm"
-                    >
-                        <p class="text-muted">
-                            Showing {{ results.from }}–{{ results.to }} of
-                            {{ results.total.toLocaleString() }}
-                        </p>
-
-                        <div class="flex items-center gap-2">
-                            <button
-                                type="button"
-                                class="rounded-lg border border-line bg-surface px-3 py-1.5 font-medium text-ink transition hover:bg-canvas disabled:opacity-50"
-                                :disabled="results.current_page <= 1"
-                                @click="
-                                    visit({ page: results.current_page - 1 })
-                                "
-                            >
-                                Previous
-                            </button>
-                            <span class="text-muted">
-                                Page {{ results.current_page }} of
-                                {{ results.last_page }}
-                            </span>
-                            <button
-                                type="button"
-                                class="rounded-lg border border-line bg-surface px-3 py-1.5 font-medium text-ink transition hover:bg-canvas disabled:opacity-50"
-                                :disabled="
-                                    results.current_page >= results.last_page
-                                "
-                                @click="
-                                    visit({ page: results.current_page + 1 })
-                                "
-                            >
-                                Next
-                            </button>
-                        </div>
-                    </div>
                 </div>
 
-                <p class="pt-2 text-center text-xs text-muted">
-                    Shared with you read-only.
-                    <Link href="/" class="font-medium hover:text-ink">
-                        Compare your own files
-                    </Link>
-                </p>
-            </div>
+                <div
+                    v-if="results.last_page > 1"
+                    class="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-line pt-5"
+                >
+                    <p class="font-mono text-xs text-muted tabular-nums">
+                        Showing {{ results.from }}–{{ results.to }} of
+                        {{ results.total.toLocaleString() }}
+                    </p>
+
+                    <div class="flex items-center gap-x-5">
+                        <button
+                            type="button"
+                            class="text-sm text-ink-soft transition-colors hover:text-ink disabled:cursor-not-allowed disabled:text-faint"
+                            :disabled="results.current_page <= 1"
+                            @click="visit({ page: results.current_page - 1 })"
+                        >
+                            ← Previous
+                        </button>
+
+                        <span class="font-mono text-xs text-faint tabular-nums">
+                            {{ results.current_page }} / {{ results.last_page }}
+                        </span>
+
+                        <button
+                            type="button"
+                            class="text-sm text-ink-soft transition-colors hover:text-ink disabled:cursor-not-allowed disabled:text-faint"
+                            :disabled="
+                                results.current_page >= results.last_page
+                            "
+                            @click="visit({ page: results.current_page + 1 })"
+                        >
+                            Next →
+                        </button>
+                    </div>
+                </div>
+            </template>
         </main>
+
+        <footer class="border-t border-line">
+            <div
+                class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 sm:px-6 lg:px-10"
+            >
+                <p class="text-sm text-muted">
+                    You are reading a shared, read-only comparison.
+                </p>
+                <Link
+                    href="/"
+                    class="text-sm text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink"
+                >
+                    Compare your own CSV files
+                </Link>
+            </div>
+        </footer>
     </div>
 </template>

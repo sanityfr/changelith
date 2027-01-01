@@ -64,56 +64,60 @@ function copy(): void {
 </script>
 
 <template>
-    <div class="rounded-xl border border-line bg-surface px-4 py-4 sm:px-5">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-            <div class="min-w-0">
-                <p class="text-sm font-medium text-ink">Share results</p>
-                <p class="mt-0.5 text-xs text-muted">
+    <div class="border-t border-line-strong pt-6">
+        <div
+            class="flex flex-wrap items-start justify-between gap-x-12 gap-y-5"
+        >
+            <div class="max-w-md">
+                <p class="eyebrow">Share</p>
+                <p class="mt-3 text-sm text-muted">
                     {{
                         shareToken
-                            ? 'Anyone with this link can view the results — no account needed.'
-                            : 'Create a read-only link to hand off these results.'
+                            ? 'Read-only link active. Anyone who has it can read these results — no account needed.'
+                            : 'Mint a read-only link when you want to hand these results to someone else.'
                     }}
                 </p>
             </div>
 
-            <button
-                v-if="!shareToken"
-                type="button"
-                class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-strong disabled:opacity-50"
-                :disabled="working"
-                @click="create"
-            >
-                Create share link
-            </button>
-        </div>
+            <div class="min-w-0 flex-1 sm:max-w-lg">
+                <button
+                    v-if="!shareToken"
+                    type="button"
+                    class="inline-flex items-center justify-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-sm font-medium tracking-tight text-ink transition-colors hover:bg-sheet disabled:opacity-50"
+                    :disabled="working"
+                    @click="create"
+                >
+                    Create read-only link
+                </button>
 
-        <div v-if="shareUrl" class="mt-3 flex flex-wrap items-center gap-2">
-            <input
-                :value="shareUrl"
-                type="text"
-                readonly
-                aria-label="Share link"
-                class="min-w-0 flex-1 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink outline-none select-all"
-                @focus="($event.target as HTMLInputElement).select()"
-            />
+                <div v-else class="flex items-center gap-2">
+                    <input
+                        :value="shareUrl"
+                        type="text"
+                        readonly
+                        aria-label="Share link"
+                        class="min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink outline-none select-all placeholder:text-faint"
+                        @focus="($event.target as HTMLInputElement).select()"
+                    />
 
-            <button
-                type="button"
-                class="rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-ink transition hover:bg-canvas"
-                @click="copy"
-            >
-                {{ copied ? 'Copied' : 'Copy' }}
-            </button>
+                    <button
+                        type="button"
+                        class="shrink-0 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-sheet"
+                        @click="copy"
+                    >
+                        {{ copied ? 'Copied' : 'Copy' }}
+                    </button>
 
-            <button
-                type="button"
-                class="rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-removed transition hover:bg-removed/5 disabled:opacity-50"
-                :disabled="working"
-                @click="revoke"
-            >
-                Revoke
-            </button>
+                    <button
+                        type="button"
+                        class="shrink-0 text-xs text-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-removed hover:decoration-removed disabled:opacity-50"
+                        :disabled="working"
+                        @click="revoke"
+                    >
+                        Revoke
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 </template>

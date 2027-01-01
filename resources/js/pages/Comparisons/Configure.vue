@@ -16,13 +16,6 @@ const props = defineProps<{
     preview: ComparisonPreview;
 }>();
 
-const steps = [
-    { label: 'Upload', done: true },
-    { label: 'Configure', current: true },
-    { label: 'Compare', done: false },
-    { label: 'Results', done: false },
-];
-
 /** Every column that appears in either file, in old-file order. */
 const availableColumns = computed(() => {
     const seen = new Set<string>();
@@ -93,33 +86,29 @@ function submit(): void {
 
 <template>
     <AppLayout title="Configure comparison">
-        <div class="mx-auto max-w-4xl space-y-6">
-            <div>
-                <h2 class="text-lg font-semibold tracking-tight text-ink">
-                    Review and configure
-                </h2>
-                <p class="mt-1 text-sm text-muted">
-                    Check the two files, then choose the column that identifies
-                    a record and which columns to compare.
-                </p>
-            </div>
+        <div class="mx-auto max-w-5xl">
+            <header class="border-b border-line-strong pb-7">
+                <ol class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <li class="eyebrow text-faint">01 Upload</li>
+                    <li class="eyebrow text-ink">02 Configure</li>
+                    <li class="eyebrow text-faint">03 Results</li>
+                </ol>
 
-            <ol class="flex flex-wrap gap-2 text-xs">
-                <li
-                    v-for="step in steps"
-                    :key="step.label"
-                    class="rounded-full px-3 py-1 font-medium"
-                    :class="
-                        step.current
-                            ? 'bg-primary-soft text-primary'
-                            : 'bg-canvas text-muted'
-                    "
+                <h1
+                    class="display mt-6 text-4xl text-ink sm:text-5xl lg:text-[3.25rem]"
                 >
-                    {{ step.label }}
-                </li>
-            </ol>
+                    How should these files
+                    <em class="text-primary">be lined up?</em>
+                </h1>
 
-            <div class="grid gap-4 lg:grid-cols-2">
+                <p class="mt-5 max-w-xl text-sm text-muted">
+                    Pick the column that identifies a record, then decide which
+                    columns count as comparable.
+                </p>
+            </header>
+
+            <!-- What was uploaded, shown as it will be read. -->
+            <div class="mt-10 grid gap-8 lg:grid-cols-2">
                 <FilePreview
                     :file="preview.old"
                     label="Old file"
@@ -134,49 +123,56 @@ function submit(): void {
 
             <div
                 v-if="structuralWarning"
-                class="rounded-xl border border-modified/40 bg-modified/5 px-4 py-3 text-sm"
+                class="mt-8 border-l-2 border-modified bg-modified-soft/40 py-4 pr-5 pl-5"
             >
-                <p class="font-medium text-modified">
-                    The two files do not share the same columns.
+                <p class="eyebrow text-modified">Structure differs</p>
+                <p class="mt-3 text-sm text-ink-soft">
+                    The two files do not carry the same columns.
                 </p>
                 <p
                     v-if="preview.columns_only_in_old.length > 0"
-                    class="mt-1 text-muted"
+                    class="mt-2 text-xs text-muted"
                 >
                     Only in the old file:
-                    <span class="font-medium text-ink">
+                    <span class="font-mono text-ink">
                         {{ preview.columns_only_in_old.join(', ') }}
                     </span>
-                    — these will read as a change on every matching record.
+                    — these read as a change on every matching record.
                 </p>
                 <p
                     v-if="preview.columns_only_in_new.length > 0"
-                    class="mt-1 text-muted"
+                    class="mt-2 text-xs text-muted"
                 >
                     Only in the new file:
-                    <span class="font-medium text-ink">
+                    <span class="font-mono text-ink">
                         {{ preview.columns_only_in_new.join(', ') }}
                     </span>
-                    — these will read as a change on every matching record.
+                    — these read as a change on every matching record.
                 </p>
             </div>
 
-            <form class="space-y-6" @submit.prevent="submit">
+            <form class="mt-14" @submit.prevent="submit">
                 <section
-                    class="rounded-xl border border-line bg-surface p-4 sm:p-5"
+                    class="grid gap-y-5 border-t border-line pt-8 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-x-12"
                 >
-                    <h3 class="text-sm font-semibold text-ink">
-                        Match records by
-                    </h3>
-                    <p class="mt-0.5 text-xs text-muted">
-                        Every record needs a unique value in this column so the
-                        two files can be lined up.
-                    </p>
+                    <div>
+                        <h3 class="display text-2xl text-ink">
+                            Match records by
+                        </h3>
+                        <p class="mt-2 text-xs text-muted">
+                            Each record needs a unique value here so the two
+                            files can be lined up row for row.
+                        </p>
+                    </div>
 
-                    <div class="mt-3 max-w-md space-y-1.5">
+                    <div class="max-w-md">
+                        <label for="identifier-column" class="sr-only">
+                            Identifier column
+                        </label>
                         <select
+                            id="identifier-column"
                             v-model="form.identifier_column"
-                            class="block w-full cursor-pointer rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                            class="block w-full cursor-pointer rounded-md border border-line-strong bg-surface px-3 py-2 font-mono text-xs text-ink transition-colors outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
                         >
                             <option
                                 v-for="column in identifierOptions"
@@ -186,15 +182,16 @@ function submit(): void {
                                 {{ column }}
                             </option>
                         </select>
+
                         <p
                             v-if="form.errors.identifier_column"
-                            class="text-sm text-removed"
+                            class="mt-2 text-sm text-removed"
                         >
                             {{ form.errors.identifier_column }}
                         </p>
                         <p
                             v-else-if="identifierOptions.length === 0"
-                            class="text-sm text-removed"
+                            class="mt-2 text-sm text-removed"
                         >
                             The two files share no columns, so there is nothing
                             to match records by. Check that both files have a
@@ -204,28 +201,27 @@ function submit(): void {
                 </section>
 
                 <section
-                    class="rounded-xl border border-line bg-surface p-4 sm:p-5"
+                    class="mt-8 grid gap-y-5 border-t border-line pt-8 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-x-12"
                 >
-                    <div class="flex items-center justify-between gap-3">
-                        <div>
-                            <h3 class="text-sm font-semibold text-ink">
-                                Columns to compare
-                            </h3>
-                            <p class="mt-0.5 text-xs text-muted">
-                                The identifier column is always excluded.
-                            </p>
-                        </div>
-                        <div class="flex gap-2 text-xs">
+                    <div>
+                        <h3 class="display text-2xl text-ink">
+                            Columns to compare
+                        </h3>
+                        <p class="mt-2 text-xs text-muted">
+                            The identifier column is always excluded.
+                        </p>
+
+                        <div class="mt-3 flex gap-x-4 text-xs">
                             <button
                                 type="button"
-                                class="font-medium text-primary hover:underline"
+                                class="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink"
                                 @click="selectAll"
                             >
                                 Select all
                             </button>
                             <button
                                 type="button"
-                                class="font-medium text-muted hover:text-ink"
+                                class="text-muted transition-colors hover:text-ink"
                                 @click="selectNone"
                             >
                                 None
@@ -233,20 +229,29 @@ function submit(): void {
                         </div>
                     </div>
 
-                    <div class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                        <label
-                            v-for="column in comparedOptions"
-                            :key="column"
-                            class="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm text-ink"
+                    <div>
+                        <div
+                            class="grid gap-x-8 border-t border-line sm:grid-cols-2 lg:grid-cols-3"
                         >
-                            <input
-                                v-model="form.columns"
-                                type="checkbox"
-                                :value="column"
-                                class="size-4 cursor-pointer rounded border-line text-primary focus:ring-primary/20"
-                            />
-                            <span class="truncate">{{ column }}</span>
-                        </label>
+                            <label
+                                v-for="column in comparedOptions"
+                                :key="column"
+                                class="flex cursor-pointer items-center gap-2.5 border-b border-line py-2.5"
+                            >
+                                <input
+                                    v-model="form.columns"
+                                    type="checkbox"
+                                    :value="column"
+                                    class="size-4 shrink-0 cursor-pointer accent-primary"
+                                />
+                                <span
+                                    class="truncate font-mono text-xs text-ink"
+                                    :title="column"
+                                >
+                                    {{ column }}
+                                </span>
+                            </label>
+                        </div>
 
                         <p
                             v-if="comparedOptions.length === 0"
@@ -258,75 +263,86 @@ function submit(): void {
                 </section>
 
                 <section
-                    class="rounded-xl border border-line bg-surface p-4 sm:p-5"
+                    class="mt-8 grid gap-y-5 border-t border-line pt-8 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-x-12"
                 >
-                    <h3 class="text-sm font-semibold text-ink">
-                        Match values more loosely
-                    </h3>
-                    <p class="mt-0.5 text-xs text-muted">
-                        These decide when two cells count as the same value.
-                    </p>
+                    <div>
+                        <h3 class="display text-2xl text-ink">
+                            What counts as equal
+                        </h3>
+                        <p class="mt-2 text-xs text-muted">
+                            These decide when two cells are treated as the same
+                            value.
+                        </p>
+                    </div>
 
-                    <div class="mt-3 space-y-2">
-                        <label class="flex items-start gap-3 text-sm">
+                    <div>
+                        <label
+                            class="flex cursor-pointer items-start gap-3 border-b border-line py-3.5"
+                        >
                             <input
                                 v-model="form.options.trim_whitespace"
                                 type="checkbox"
-                                class="mt-0.5 size-4 cursor-pointer rounded border-line text-primary focus:ring-primary/20"
+                                class="mt-0.5 size-4 shrink-0 cursor-pointer accent-primary"
                             />
-                            <span>
-                                <span class="font-medium text-ink">
-                                    Ignore surrounding whitespace
-                                </span>
-                                <span class="block text-xs text-muted">
+                            <span class="text-sm text-ink-soft">
+                                Ignore surrounding whitespace
+                                <span
+                                    class="mt-0.5 block font-mono text-xs text-muted"
+                                >
                                     “ Alice ” equals “Alice”.
                                 </span>
                             </span>
                         </label>
 
-                        <label class="flex items-start gap-3 text-sm">
+                        <label
+                            class="flex cursor-pointer items-start gap-3 border-b border-line py-3.5"
+                        >
                             <input
                                 v-model="form.options.empty_as_null"
                                 type="checkbox"
-                                class="mt-0.5 size-4 cursor-pointer rounded border-line text-primary focus:ring-primary/20"
+                                class="mt-0.5 size-4 shrink-0 cursor-pointer accent-primary"
                             />
-                            <span>
-                                <span class="font-medium text-ink">
-                                    Treat an empty cell as missing
-                                </span>
-                                <span class="block text-xs text-muted">
+                            <span class="text-sm text-ink-soft">
+                                Treat an empty cell as missing
+                                <span
+                                    class="mt-0.5 block font-mono text-xs text-muted"
+                                >
                                     A blank cell equals an absent value.
                                 </span>
                             </span>
                         </label>
 
-                        <label class="flex items-start gap-3 text-sm">
+                        <label
+                            class="flex cursor-pointer items-start gap-3 border-b border-line py-3.5"
+                        >
                             <input
                                 v-model="form.options.normalize_numbers"
                                 type="checkbox"
-                                class="mt-0.5 size-4 cursor-pointer rounded border-line text-primary focus:ring-primary/20"
+                                class="mt-0.5 size-4 shrink-0 cursor-pointer accent-primary"
                             />
-                            <span>
-                                <span class="font-medium text-ink">
-                                    Compare numbers by value
-                                </span>
-                                <span class="block text-xs text-muted">
+                            <span class="text-sm text-ink-soft">
+                                Compare numbers by value
+                                <span
+                                    class="mt-0.5 block font-mono text-xs text-muted"
+                                >
                                     “1,000” equals “1000”.
                                 </span>
                             </span>
                         </label>
 
-                        <label class="flex items-start gap-3 text-sm">
+                        <label
+                            class="flex cursor-pointer items-start gap-3 py-3.5"
+                        >
                             <input
                                 v-model="form.options.normalize_dates"
                                 type="checkbox"
-                                class="mt-0.5 size-4 cursor-pointer rounded border-line text-primary focus:ring-primary/20"
+                                class="mt-0.5 size-4 shrink-0 cursor-pointer accent-primary"
                             />
-                            <span>
-                                <span class="font-medium text-ink">
-                                    Compare dates by day
-                                </span>
-                                <span class="block text-xs text-muted">
+                            <span class="text-sm text-ink-soft">
+                                Compare dates by day
+                                <span
+                                    class="mt-0.5 block font-mono text-xs text-muted"
+                                >
                                     “02/01/2024” equals “2024-01-02”.
                                 </span>
                             </span>
@@ -334,10 +350,12 @@ function submit(): void {
                     </div>
                 </section>
 
-                <div class="flex items-center justify-between">
+                <div
+                    class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line-strong pt-6"
+                >
                     <a
                         href="/comparisons/create"
-                        class="text-sm font-medium text-muted hover:text-ink"
+                        class="text-sm text-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
                     >
                         Use different files
                     </a>

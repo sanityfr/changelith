@@ -5,44 +5,108 @@
 
 /*
 |--------------------------------------------------------------------------
-| Changelith design tokens
+| Changelith — art direction: "Editorial diff"
 |--------------------------------------------------------------------------
+|
+| The product's native language is the diff: rows, columns, values, marks.
+| So the interface borrows the language of print — warm paper, hairline
+| rules, a serif for display, and a monospace for anything that is data.
 |
 | Tailwind v4 is configured in CSS. Each token below becomes both a CSS
 | variable (--color-*) and a set of utilities (bg-primary, text-muted, ...).
 |
-| Brief palette            ->  token
-|   Primary      #2563EB   ->  primary
-|   Background   #F7F8FA   ->  canvas
-|   Surface      #FFFFFF   ->  surface
-|   Main text    #111827   ->  ink
-|   Muted text   #6B7280   ->  muted
-|   Border       #E5E7EB   ->  line
-|   Added        #16A34A   ->  added
-|   Removed      #DC2626   ->  removed
-|   Modified     #D97706   ->  modified
+|   Paper           #F4F1EA  ->  canvas
+|   Sheet           #FFFEFB  ->  surface
+|   Sunken sheet    #ECE7DD  ->  sunken
+|   Ink             #191512  ->  ink
+|   Quiet ink       #6D6459  ->  muted
+|   Hairline        #E3DCCF  ->  line
+|   Brand           #1E4D8C  ->  primary
+|   Added           #1E7A41  ->  added
+|   Removed         #B02A22  ->  removed
+|   Modified        #9A5B06  ->  modified
 |
 */
 
 @theme {
-    --color-primary: #2563eb;
-    --color-primary-strong: #1d4ed8;
-    --color-primary-soft: #eff4ff;
+    /* Brand ---------------------------------------------------------------- */
+    --color-primary: #1e4d8c;
+    --color-primary-strong: #153a6b;
+    --color-primary-soft: #e9eff8;
 
-    --color-canvas: #f7f8fa;
-    --color-surface: #ffffff;
+    /* Paper ---------------------------------------------------------------- */
+    --color-canvas: #f4f1ea;
+    --color-surface: #fffefb;
+    --color-sheet: #faf7f2;
+    --color-sunken: #ece7dd;
 
-    --color-ink: #111827;
-    --color-muted: #6b7280;
+    /* Ink ------------------------------------------------------------------ */
+    --color-ink: #191512;
+    --color-ink-soft: #3b352e;
+    --color-muted: #6d6459;
+    --color-faint: #9a9187;
 
-    --color-line: #e5e7eb;
+    /* Rules ---------------------------------------------------------------- */
+    --color-line: #e3dccf;
+    --color-line-strong: #cec5b5;
 
-    --color-added: #16a34a;
-    --color-removed: #dc2626;
-    --color-modified: #d97706;
+    /* Diff semantics ------------------------------------------------------- */
+    --color-added: #1e7a41;
+    --color-added-soft: #e5f1e8;
+    --color-removed: #b02a22;
+    --color-removed-soft: #f8e8e6;
+    --color-modified: #9a5b06;
+    --color-modified-soft: #f7efe0;
 
+    /* Typography ----------------------------------------------------------- */
     --font-sans:
-        Instrument Sans, ui-sans-serif, system-ui, sans-serif,
+        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
+    --font-serif:
+        'Instrument Serif', ui-serif, Georgia, 'Times New Roman', serif;
+    --font-mono:
+        'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
+        monospace;
+}
+
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        background-color: var(--color-canvas);
+        color: var(--color-ink);
+    }
+
+    ::selection {
+        background-color: var(--color-primary-soft);
+        color: var(--color-primary-strong);
+    }
+
+    /* A considered, consistent focus ring for keyboard users only. */
+    :focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+    }
+}
+
+@layer components {
+    /* The small letterspaced label that anchors sections and columns. */
+    .eyebrow {
+        font-size: 0.6875rem;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--color-muted);
+    }
+
+    /* Editorial display type: generous, tight, optically corrected. */
+    .display {
+        font-family: var(--font-serif);
+        font-weight: 400;
+        line-height: 1.02;
+        letter-spacing: -0.015em;
+    }
 }
