@@ -85,7 +85,9 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick));
 <template>
     <Head :title="title" />
 
-    <div class="min-h-screen bg-canvas lg:grid lg:grid-cols-[15rem_1fr]">
+    <div
+        class="min-h-screen bg-canvas lg:grid lg:h-screen lg:grid-cols-[15rem_1fr] lg:overflow-hidden"
+    >
         <div
             v-if="mobileNavOpen"
             class="fixed inset-0 z-30 bg-ink/40 lg:hidden"
@@ -93,7 +95,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick));
         />
 
         <aside
-            class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-line bg-canvas transition-transform lg:static lg:z-auto lg:w-auto lg:translate-x-0"
+            class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col overflow-y-auto border-r border-line bg-canvas transition-transform lg:static lg:z-auto lg:h-screen lg:w-auto lg:translate-x-0"
             :class="{ 'translate-x-0': mobileNavOpen }"
         >
             <div class="flex h-16 items-center justify-between gap-2 px-4">
@@ -168,7 +170,17 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick));
             </p>
         </aside>
 
-        <div class="flex min-h-screen flex-col">
+        <!--
+            `scroll-region` is Inertia's hook for a scroll container that is not
+            the window: it saves and restores this column's position across
+            visits (`preserveScroll` on pagination) and resets it to the top on
+            a normal visit. Remove it and filtered/paginated results would jump
+            back to the start.
+        -->
+        <div
+            scroll-region
+            class="flex min-h-screen flex-col lg:h-screen lg:min-h-0 lg:overflow-y-auto"
+        >
             <header
                 class="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur-md sm:px-6"
             >

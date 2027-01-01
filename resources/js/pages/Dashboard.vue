@@ -119,23 +119,32 @@ const steps = [
 <template>
     <AppLayout title="Overview">
         <div class="mx-auto max-w-6xl">
-            <header class="max-w-2xl">
-                <p class="eyebrow">Overview</p>
-                <h1 class="display mt-4 text-4xl text-ink sm:text-5xl">
-                    Welcome back, <em class="text-primary">{{ firstName }}</em>
-                </h1>
-                <p class="mt-5 text-sm leading-relaxed text-muted">
-                    Everything you have compared, kept in one place. Open a run
-                    to read it row by row, or start a new one from the toolbar
-                    above.
-                </p>
+            <!--
+                Same page-header treatment as every other screen: a hairline
+                rule with vertical padding under the intro, and the text held to
+                a 2xl measure inside a full-width header so the rule matches the
+                rules below it.
+            -->
+            <header class="border-b border-line-strong pb-7">
+                <div class="max-w-2xl">
+                    <p class="eyebrow">Overview</p>
+                    <h1 class="display mt-4 text-4xl text-ink sm:text-5xl">
+                        Welcome back,
+                        <em class="text-primary">{{ firstName }}</em>
+                    </h1>
+                    <p class="mt-5 text-sm leading-relaxed text-muted">
+                        Everything you have compared, kept in one place. Open a
+                        run to read it row by row, or start a new one from the
+                        toolbar above.
+                    </p>
+                </div>
             </header>
 
-            <!-- First run: teach the workflow instead of showing empty charts. -->
-            <section
-                v-if="!hasComparisons"
-                class="mt-14 border-t border-line-strong pt-14"
-            >
+            <!--
+                First run: teach the workflow instead of showing empty charts.
+                No top rule here — the page header already supplies one.
+            -->
+            <section v-if="!hasComparisons" class="mt-14">
                 <div class="max-w-2xl">
                     <h2 class="display text-3xl text-ink sm:text-4xl">
                         Compare your first two files.

@@ -323,7 +323,7 @@ const ribbon = [
                     <li
                         v-for="type in changeTypes"
                         :key="type.label"
-                        class="bg-surface py-7 sm:pr-8"
+                        class="bg-surface p-7 sm:pr-8"
                     >
                         <span class="flex items-center gap-3">
                             <span
